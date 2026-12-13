@@ -161,6 +161,45 @@ describe('Load goes to the runner', () => {
     });
   });
 
+  describe('Test my code loads quietly and learns how the Load ended', () => {
+    it('loaded: the result is held, not said, and sayAll says it later', async () => {
+      const t = make();
+      const { result, held } = await t.quietly(() => t.loadTestcases());
+      expect(result).toBe('loaded');
+      expect(v.info).toEqual([]);
+      expect(held).toEqual([{ tone: 'ok', text: S.testcases.loaded(2, 1, 0), action: null, err: null }]);
+      await t.sayAll(held);
+      expect(v.info).toEqual([S.testcases.loaded(2, 1, 0)]);
+    });
+
+    it('nothing to give: no test cases, not allowed, no samples', async () => {
+      expect((await make({ currentProblem: () => ({ ...problem, hasTestcase: false }) }).loadTestcases())).toBe('nothing');
+      store.get.mockResolvedValueOnce({ status: 'not-available' });
+      expect(await make().loadTestcases()).toBe('nothing');
+      expect(await make({ statementStore: { cached: async () => ({ kind: 'html' }) } }).loadSampleCases()).toBe('nothing');
+    });
+
+    it('stopped: declined, or a failed download', async () => {
+      confirm = false;
+      expect(await make().loadTestcases()).toBe('stopped');
+      expect(await make().loadSampleCases()).toBe('stopped');
+      confirm = true;
+      store.get.mockRejectedValueOnce(new Error('disk full'));
+      const t = make();
+      const { result, held } = await t.quietly(() => t.loadTestcases());
+      expect(result).toBe('stopped');
+      expect(held.map((n) => n.tone)).toEqual(['warn']);
+      expect(v.info).toEqual([]);
+    });
+
+    it('after quietly, results are said again as before', async () => {
+      const t = make();
+      await t.quietly(() => t.loadTestcases());
+      await t.loadTestcases();
+      expect(v.info).toEqual([S.testcases.loaded(2, 1, 0)]);
+    });
+  });
+
   it('nothing runs without a problem', async () => {
     await make({ currentProblem: () => null }).loadTestcases();
     expect(store.get).not.toHaveBeenCalled();

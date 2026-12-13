@@ -69,6 +69,7 @@ import { normalizeFirstFull, shouldCelebrate, topicOf, trophyStats, type FirstFu
 import { BreakPanel } from './ui/breakPanel';
 import { SubmitFlow } from './flows/submit';
 import { Runner } from './flows/runner';
+import { TestMyCode } from './flows/testMyCode';
 import { TestCases } from './flows/testcases';
 
 /** VS Code's settings the panel's frost follows (src/shared/look.ts). */
@@ -164,6 +165,7 @@ export class GraderController implements vscode.Disposable {
   private readonly links: Links;
   private readonly tests: TestCases;
   private readonly runner: Runner;
+  private readonly testMyCodeFlow: TestMyCode;
   private readonly submitFlow: SubmitFlow;
   private readonly attachments: Attachments;
   private readonly cache: CacheCare;
@@ -235,6 +237,20 @@ export class GraderController implements vscode.Disposable {
       pdfjsLoader(vscode.Uri.joinPath(ctx.extensionUri, 'dist', 'pdfjs').fsPath, vscode.Uri.joinPath(ctx.extensionUri, 'media', 'dist', 'pdfjs').fsPath),
     );
     this.runner = new Runner(this.host);
+    this.testMyCodeFlow = new TestMyCode({
+      caseCount: async () => {
+        const owner = this.runner.owner();
+        return owner ? (await this.cases.read(owner)).cases.length : 0;
+      },
+      problem: () => this.host.currentProblem(),
+      statementNoPdf: () => this.tests.statementNoPdf,
+      load: (source) => this.tests.quietly(() => (source === 'grader' ? this.tests.loadTestcases(false) : this.tests.loadSampleCases())),
+      sayAll: (held) => this.tests.sayAll(held),
+      running: () => this.runner.running,
+      run: () => this.runner.run(),
+      openTests: () => this.testPanel.open(),
+      emit: () => this.emit(),
+    });
     this.data.onChange = () => this.emit();
     this.data.onError = (e, key) => {
       if (e instanceof ProblemUnavailableError) {
@@ -878,7 +894,7 @@ export class GraderController implements vscode.Disposable {
       crash: this.crash.view,
       ...this.links.noticeView(problem, file),
       folder: this.folder.view(),
-      runTests: file ? { ...this.runner.panelView(), testsOpen: this.testPanel.showing } : null,
+      runTests: file ? { ...this.runner.panelView(), preparing: this.testMyCodeFlow.preparing, testsOpen: this.testPanel.showing } : null,
       folderMode: file ? { on: !!folderLink && !this.folder.matched, disabledReason: folderLink ? null : this.folder.modeTarget().reason } : null,
       attachment: { busy: problem && this.data.isDownloading(problem.id) ? problem.id : null },
       matching: {
@@ -1581,6 +1597,7 @@ export class GraderController implements vscode.Disposable {
     const summary = await this.runner.run();
     if (Runner.shouldOpenTests(summary) || (!summary && !this.runner.running && this.runner.summary().kind === 'no-cases' && this.fileUri)) await this.testPanel.open();
   }
+  testMyCode = () => this.testMyCodeFlow.go();
   stopTests = () => this.runner.stop();
   toggleTests = () => this.testPanel.toggle();
   openTests = () => this.testPanel.open();

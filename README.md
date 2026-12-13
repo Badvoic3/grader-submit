@@ -18,7 +18,7 @@ Requires **VS Code 1.106 or newer**.
 1. **Install:** Open **Extensions** (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>), search **Grader Submit** (`Badvoic3.cedt-grader-submit`), and click **Install** (or install a `.vsix` from [Releases](https://github.com/Badvoic3/cedt-grader-vscode/releases/latest)).
 2. **Log in:** The **Grader** panel opens on the **right side** (Secondary Sidebar). Check `Server:` (click **✎** to use another `cafe-grader-web` address), enter your username and password, and click **Log in**.
 3. **Open code:** Open your solution file (e.g. `00_Intro_11.cpp`) or an unzipped package folder. Files named like a problem match automatically; otherwise pick one under **Current problem**.
-4. **Test locally:** Click **Load test cases** or **Load samples**, then press **Run tests** (or **Open tests** to inspect inputs, outputs, and diffs beside your code).
+4. **Test locally:** Press **Test my code**. With no cases yet, it first gets the grader's test cases (or the statement's samples); then it runs them and opens the **Tests** view beside your code only if a case fails (**Open tests** opens it any time).
 5. **Submit:** Press **Submit to Grader** to grade and see per-test verdicts and your updated counted score.
 
 **Documentation:** [**User Guide (`USERGUIDE.md`)**](USERGUIDE.md) · [**Developer Guide (`DEVGUIDE.md`)**](DEVGUIDE.md) · [**Support (`SUPPORT.md`)**](SUPPORT.md) · [**Changelog (`CHANGELOG.md`)**](CHANGELOG.md)
@@ -58,7 +58,7 @@ Requires **VS Code 1.106 or newer**.
 | **Secondary Sidebar Panel** | Opens on the right side by default so your file Explorer stays visible on the left. | Drag the **Grader** header to move it anywhere; your placement is kept. In Cursor, it opens on the left. Controlled by `cedtGrader.panel.openOnStartup`. |
 | **Account & Server Check** | Connects to `cedt-grader.nattee.net` by default or any compatible `cafe-grader-web` server. | Click **✎** on the `Server:` line before logging in to verify and switch servers, or click the **🌐** icon when logged in to open the website. |
 | **Problem Matching** | Matches by your saved choice, exact file name, folder name, or a similarity suggestion. | Links are stored in VS Code's hidden storage (never littering your workspace). Click **✕** to unlink or **Auto-detect** to match again. |
-| **Built-in Test Runner** | Compiles and runs `C++`, `C`, `Python`, `Java`, `Rust`, `Go`, `Haskell`, `Ruby`, `Pascal`, and `PHP` locally. | **Load test cases** fetches grader cases; **Load samples** reads the PDF example table. Open the **Tests** split view for diffs and custom cases. |
+| **Built-in Test Runner** | Compiles and runs `C++`, `C`, `Python`, `Java`, `Rust`, `Go`, `Haskell`, `Ruby`, `Pascal`, and `PHP` locally. | **Test my code** gets the grader's cases (or reads the PDF example table) when you have none, then runs them. The **Tests** split view shows diffs and holds custom cases. |
 | **Folder Mode & Packages** | Links a multi-file folder (`main.cpp` + `student.h`) to one problem, including at the workspace root. | Automatically detects **Submits** (`student.h`) and **Runs** (`main.cpp`). **Download attachment** unpacks zip packages safely into a new linked folder. |
 | **PDF Statements** | Renders problem PDFs (or Markdown descriptions) in a locked split tab beside your code. | Zoom, search (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>F</kbd>), and auto-follow the active file (`cedtGrader.statementFollowsFile`). Cached on disk for offline reading. |
 | **Result & History** | Shows live grading status, per-test verdict tiles, group boxes, runtime, peak memory, and compiler output. | Expand any past submission in **History** for **Open this version** or **Compare with current file** in a VS Code diff editor. |
@@ -158,9 +158,7 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 | `Grader: Show Panel` | `cedtGrader.focus` | Focus the Grader sidebar panel. |
 | `Grader: Log In` / `Grader: Log Out` | `cedtGrader.login` / `cedtGrader.logout` | Log in with saved credentials (or focus login form) / log out and clear stored credentials. |
 | `Grader: Submit Current File` | `cedtGrader.submit` | Submit the active file (or folder's submit file) to the grader. |
-| `Grader: Run Tests` / `Grader: Open Tests` | `cedtGrader.runTests` / `cedtGrader.openTests` | Compile and run local test cases / toggle the **Tests** split view. |
-| `Grader: Load Test Cases from the Grader` | `cedtGrader.loadTestcases` | Download official test cases into the built-in runner. |
-| `Grader: Load Sample Cases from the Statement` | `cedtGrader.loadSampleCases` | Extract example input/output cases from the statement PDF into the runner. |
+| `Grader: Test My Code` / `Grader: Open Tests` | `cedtGrader.testMyCode` / `cedtGrader.openTests` | Get test cases if there are none, run them, and open the **Tests** view if one fails / open the **Tests** split view. |
 | `Grader: Choose Problem for This File` | `cedtGrader.chooseProblem` | Link the active file (or folder) to a problem via Quick Pick. |
 | `Grader: Clear Problem for This File` | `cedtGrader.clearMapping` | Unlink or stop auto-matching the active file or folder. |
 | `Grader: Rename File to Match the Problem` | `cedtGrader.renameFileToProblem` | Rename the active file using `cedtGrader.fileNamePattern`. |
@@ -211,7 +209,7 @@ The panel links here from the logged-out **Account** section, the connection ban
 | **`This address isn't a supported grader`** | The server check in **Account** verifies that the URL responds like a `cafe-grader-web` instance. Check for typos or click **Use the default server**. |
 | **`The grader … sent the request on to another address`** | For security, redirects to a different host are blocked. If the grader moved to a new domain, update `cedtGrader.baseUrl` in User Settings. |
 | **Wrong problem matched (or no problem matched)** | Click the problem box under **Current problem** to pick the right one (saved as **Chosen by you**), or click **✕** to unlink / stop auto-matching. |
-| **`Run tests` says compiler not found or times out** | Install the compiler for your language (`g++`, `gcc`, `python3`, `javac`, `rustc`, `go`, `ghc`, `ruby`, `fpc`, `php`) or set its full path in `cedtGrader.runner.compilerPaths`. |
+| **`Test my code` says compiler not found or times out** | Install the compiler for your language (`g++`, `gcc`, `python3`, `javac`, `rustc`, `go`, `ghc`, `ruby`, `fpc`, `php`) or set its full path in `cedtGrader.runner.compilerPaths`. |
 | **`Load samples` misses or misreads a PDF table** | Sample extraction reads selectable text inside ruled tables. Scanned PDFs or unusual layouts may be skipped or misread — check the cases in the **Tests** view or edit/add custom cases with **+ Add case**. |
 | **Where is the Grader icon?** | In VS Code 1.106+, the **Grader** panel opens in the **Secondary Sidebar** on the right (run **Grader: Show Panel** from the Command Palette if hidden). Drag the **Grader** header to the left Activity Bar if you prefer it on the left. |
 

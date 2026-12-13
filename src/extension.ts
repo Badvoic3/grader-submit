@@ -85,6 +85,7 @@ function start(ctx: vscode.ExtensionContext, crash: CrashReporter): void {
     command('cedtGrader.renameFileToProblem', () => controller.renameFileToProblem()),
     command('cedtGrader.downloadAttachment', () => controller.downloadAttachment()),
     command('cedtGrader.toggleFolderMode', () => controller.toggleFolderMode()),
+    command('cedtGrader.testMyCode', () => controller.testMyCode()),
     command('cedtGrader.runTests', () => controller.runTests()),
     command('cedtGrader.openTests', () => controller.openTests()), // opens or shows it; only the panel's button closes it
     command('cedtGrader.loadTestcases', () => controller.loadTestcases(false)),

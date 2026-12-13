@@ -98,10 +98,9 @@ export class Runner {
     return summarize(this.shown(owner)?.cases ?? [], this.state(owner));
   }
 
-  /** The main panel's Run tests row. */
-  panelView(): Omit<NonNullable<ViewState['runTests']>, 'testsOpen'> {
-    const summary = this.summary();
-    return { summary, running: this.running, disabledReason: summary.kind === 'no-cases' ? S.runTests.noCases : null };
+  /** The main panel's Test my code row. */
+  panelView(): Omit<NonNullable<ViewState['runTests']>, 'testsOpen' | 'preparing'> {
+    return { summary: this.summary(), running: this.running };
   }
 
   /** What the Test view shows; `key` changes when another list takes over. */

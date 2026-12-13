@@ -17,7 +17,7 @@ import type { Strings } from './strings';
  * Everything else was reviewed at checkpoint B (2026-11-03). Add keys here
  * when a new text is translated without review.
  */
-export const TH_REVIEW: readonly string[] = [];
+export const TH_REVIEW: readonly string[] = ['W.testMyCode', 'W.testMyCodeTip', 'W.gettingCases'];
 
 export const TH_HOW_LINKED: Strings['HOW_LINKED'] = {
   chosen: 'คุณเลือกเอง',
@@ -278,9 +278,6 @@ export const TH_S: Strings['S'] = {
     saveFailed: (why) => `บันทึก test case ไม่สำเร็จ: ${why}`,
     noLanguage: 'ระบุภาษาของไฟล์นี้ไม่ได้',
     cantOpen: (path) => `เปิดไฟล์ ${path} ไม่ได้`,
-  },
-  runTests: {
-    noCases: 'เพิ่มหรือโหลด test case ก่อน',
   },
 
   crash: {
@@ -625,8 +622,9 @@ export const TH_W: Strings['W'] = {
   runFileAsk: 'ถามเมื่อรันทดสอบ',
   automatic: (file) => `อัตโนมัติ: ${file}`,
   whyTip: (why) => `เลือกให้อัตโนมัติ: ${why}`,
-  runTests: 'รันทดสอบ',
-  runTestsTip: 'รัน test case บนเครื่องของคุณ',
+  testMyCode: 'ทดสอบโค้ด',
+  testMyCodeTip: 'รัน test case บนเครื่องของคุณ ถ้ายังไม่มีจะโหลด test case จาก Grader หรือตัวอย่างจากโจทย์ให้ก่อน และจะเปิดหน้าทดสอบเมื่อมีเคสที่ไม่ผ่าน',
+  gettingCases: 'กำลังโหลด test case…',
   stopTests: 'หยุด',
   stopTestsTip: 'หยุดการรัน',
   waitForRun: 'รอให้รันทดสอบเสร็จก่อน',

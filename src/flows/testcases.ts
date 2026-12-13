@@ -13,6 +13,17 @@ import { S } from '../shared/strings';
 import type { Host } from './host';
 import { ownerKey } from './runner';
 
+/** How a Load ended: cases went into the list, the source had none to give, or it stopped (cancelled, declined, failed). */
+export type LoadResult = 'loaded' | 'nothing' | 'stopped';
+
+/** A Load result held back by `quietly`, said later with `sayAll`. */
+export interface HeldNotice {
+  tone: LoadNotice['tone'];
+  text: string;
+  action: LoadNotice['action'];
+  err: unknown;
+}
+
 /**
  * Loading test cases for the current problem: the grader's ("Load test cases")
  * and the statement's samples ("Load samples"), both into the runner's list.
@@ -25,6 +36,8 @@ export class TestCases {
   /** The last Load result and whose list it is about; the Test view shows it while that list is shown. */
   private notice: (LoadNotice & { key: string }) | null = null;
   private noticeSeq = 0;
+  /** Set while `quietly` runs: results are held here instead of said. */
+  private held: HeldNotice[] | null = null;
 
   constructor(
     private readonly host: Host,
@@ -68,6 +81,10 @@ export class TestCases {
    * and inline in the sidebar (a toast when that is hidden) for problems. Returns the toast's button.
    */
   private async say(tone: LoadNotice['tone'], text: string, action: LoadNotice['action'] = null, err: unknown = null): Promise<string | undefined> {
+    if (this.held) {
+      this.held.push({ tone, text, action, err });
+      return undefined;
+    }
     const h = this.host;
     const owner = h.runner.owner();
     if (h.testsShowing() && owner) {
@@ -80,6 +97,22 @@ export class TestCases {
       return undefined;
     }
     return vscode.window.showInformationMessage(text, ...(action === 'downloadAgain' ? [S.testcases.downloadAgain] : []));
+  }
+
+  /** Run a Load without saying its result; the caller decides what to say (Test my code). */
+  async quietly(load: () => Promise<LoadResult>): Promise<{ result: LoadResult; held: HeldNotice[] }> {
+    const held: HeldNotice[] = [];
+    this.held = held;
+    try {
+      return { result: await load(), held };
+    } finally {
+      this.held = null;
+    }
+  }
+
+  /** Say held results now (in the Test view when it is on screen). */
+  async sayAll(held: readonly HeldNotice[]): Promise<void> {
+    for (const n of held) await this.say(n.tone, n.text, n.action, n.err);
   }
 
   /** The active file changed: what the card needs to know without a request. */
@@ -102,19 +135,19 @@ export class TestCases {
    * Download the grader's test cases (one at a time, cached in globalStorage)
    * into the runner's list, which they merge with.
    */
-  async loadTestcases(refresh = false): Promise<void> {
+  async loadTestcases(refresh = false): Promise<LoadResult> {
     const h = this.host;
     const problem = h.currentProblem();
-    if (!problem || !h.fileUri || this.busy) return;
+    if (!problem || !h.fileUri || this.busy) return 'stopped';
     const file = h.folder.runUri() ?? h.fileUri;
     this.clearNotice();
     if (!problem.hasTestcase) {
       void this.say('info', S.testcases.none(problem.name));
-      return;
+      return 'nothing';
     }
     // Writing test cases for a guess: ask once (yes confirms the link).
-    if (!(await h.links.confirmSuggestedFor(h.fileUri, problem, S.testcases.suggestedQ(problem.name, problemSubtitle(problem.name, problem.fullName) ?? ''), S.testcases.load))) return;
-    if (!(await h.ensureLoggedIn())) return;
+    if (!(await h.links.confirmSuggestedFor(h.fileUri, problem, S.testcases.suggestedQ(problem.name, problemSubtitle(problem.name, problem.fullName) ?? ''), S.testcases.load))) return 'stopped';
+    if (!(await h.ensureLoggedIn())) return 'stopped';
     this.busy = true;
     h.emit();
     // The spinner is for the download only; the questions and the final notification
@@ -145,7 +178,7 @@ export class TestCases {
       downloaded();
       if (res.status === 'not-available') {
         void this.say('info', S.testcases.notAllowed(problem.name));
-        return;
+        return 'nothing';
       }
       const { set } = res;
       const total = set.cases.length + set.truncated.length;
@@ -153,11 +186,13 @@ export class TestCases {
       const { cases, key } = stripGraderKey(set.cases, programText);
       const keyNote = key ? S.testcases.keyRemoved : '';
       const pick = await this.intoList(problem, cases, 'grader', (added, kept) => S.testcases.loaded(added, kept, total - set.cases.length) + keyNote, res.fromCache ? 'downloadAgain' : null);
-      if (pick === S.testcases.downloadAgain) await this.loadTestcases(true);
+      if (pick === S.testcases.downloadAgain) return await this.loadTestcases(true);
+      return set.cases.length ? 'loaded' : 'nothing';
     } catch (err) {
-      if (err instanceof CancelledError) return; // the user pressed Cancel: nothing to say
+      if (err instanceof CancelledError) return 'stopped'; // the user pressed Cancel: nothing to say
       if (classifyConnectionError(err)) h.reportError(err, () => this.loadTestcases(refresh));
       else void this.say('warn', S.testcases.failed(h.describe(err)), null, err);
+      return 'stopped';
     } finally {
       downloaded();
     }
@@ -169,33 +204,39 @@ export class TestCases {
    * from the statement cache; when it isn't cached it is fetched once with the
    * same request as opening the statement (and cached).
    */
-  async loadSampleCases(): Promise<void> {
+  async loadSampleCases(): Promise<LoadResult> {
     const h = this.host;
     const problem = h.currentProblem();
-    if (!problem || !h.fileUri || this.samplesBusy) return;
+    if (!problem || !h.fileUri || this.samplesBusy) return 'stopped';
     this.clearNotice();
-    if (!(await h.links.confirmSuggestedFor(h.fileUri, problem, S.samples.suggestedQ(problem.name, problemSubtitle(problem.name, problem.fullName) ?? ''), S.samples.load))) return;
+    if (!(await h.links.confirmSuggestedFor(h.fileUri, problem, S.samples.suggestedQ(problem.name, problemSubtitle(problem.name, problem.fullName) ?? ''), S.samples.load))) return 'stopped';
     this.samplesBusy = true;
     h.emit();
     let tables: SampleTable[];
     try {
       let st = await h.statementStore.cached(problem.id);
       if (!st) {
-        if (!(await h.ensureLoggedIn())) return;
+        if (!(await h.ensureLoggedIn())) return 'stopped';
         st = await h.statementStore.get(problem.id);
         h.connectionOk();
       }
       if (st.kind !== 'pdf') {
         this.statementNoPdf = true; // the button goes away (and stays away for this problem while cached)
         void this.say('warn', S.samples.noPdf, 'openStatement');
-        return;
+        return 'nothing';
       }
       tables = await readSampleTables(st.bytes, await this.pdfjs());
     } catch (err) {
-      if (classifyConnectionError(err)) h.reportError(err, () => this.loadSampleCases());
-      else if (err instanceof SampleReadLimitError) void this.say('warn', S.samples.tooLong); // nothing written
-      else void this.say('warn', S.samples.failed(h.describe(err)), null, err);
-      return;
+      if (classifyConnectionError(err)) {
+        h.reportError(err, () => this.loadSampleCases());
+        return 'stopped';
+      }
+      if (err instanceof SampleReadLimitError) {
+        void this.say('warn', S.samples.tooLong); // nothing written
+        return 'nothing';
+      }
+      void this.say('warn', S.samples.failed(h.describe(err)), null, err);
+      return 'stopped';
     } finally {
       this.samplesBusy = false;
       h.emit();
@@ -203,7 +244,7 @@ export class TestCases {
     const found = tables.flatMap((t) => t.cases);
     if (!found.length) {
       void this.say('warn', S.samples.none, 'openStatement');
-      return;
+      return 'nothing';
     }
     // A sample table with rows that couldn't be read is an incomplete read: load nothing rather than
     // part of the cases. Misread text that still looks like a case
@@ -211,15 +252,17 @@ export class TestCases {
     const skipped = tables.reduce((n, t) => n + (t.skipped ?? 0), 0);
     if (skipped) {
       void this.say('warn', S.samples.incomplete(skipped), 'openStatement');
-      return;
+      return 'nothing';
     }
     const annotated = found.filter((c) => c.annotated).length;
     const cases = sampleCasesToImport(found);
     const note = annotated ? S.samples.annotated(annotated) : '';
     try {
       await this.intoList(problem, cases, 'sample', (added, kept) => S.samples.loaded(added, kept) + note, null);
+      return 'loaded';
     } catch (err) {
       void this.say('warn', S.samples.failed(h.describe(err)), null, err);
+      return 'stopped';
     }
   }
 

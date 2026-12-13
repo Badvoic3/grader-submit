@@ -167,8 +167,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
       case 'setFolderRole':
         if ((m.role === 'submit' || m.role === 'run') && typeof m.file === 'string') await c.setFolderRole(m.role, m.file);
         return;
-      case 'runTests':
-        await c.runTests();
+      case 'testMyCode':
+        await c.testMyCode();
         return;
       case 'stopTests':
         c.stopTests();

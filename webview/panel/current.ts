@@ -81,14 +81,15 @@ export function scoreCard(sc: ScoreView): HTMLElement {
   return card;
 }
 
-/** Run tests with its summary, then Open tests: for any open file, linked to a problem or not. */
+/** Test my code with its summary, then Open tests: for any open file, linked to a problem or not. */
 export function runRows(r: NonNullable<ViewState['runTests']>): HTMLElement {
-  const reason = r.running ? null : r.disabledReason;
   return el('div', { class: 'run-rows' },
     el('div', { class: 'row' },
       r.running
         ? button([icon('debug-stop'), ` ${W.stopTests}`], () => send({ type: 'stopTests' }), { title: W.stopTestsTip })
-        : button([icon('play', 'run-icon'), ` ${W.runTests}`], () => send({ type: 'runTests' }), { disabled: !!reason, title: reason ? `${W.runTestsTip} (${reason})` : W.runTestsTip }),
+        : r.preparing
+          ? button([icon('loading', 'codicon-modifier-spin'), ` ${W.gettingCases}`], () => undefined, { disabled: true, title: W.gettingCases })
+          : button([icon('play', 'run-icon'), ` ${W.testMyCode}`], () => send({ type: 'testMyCode' }), { title: W.testMyCodeTip }),
       pillElement(r.summary),
     ),
     button([icon('beaker'), ` ${r.testsOpen ? W.closeTests : W.openTests}`], () => send({ type: 'openTests' }), { title: r.testsOpen ? W.closeTests : W.openTestsTip }),

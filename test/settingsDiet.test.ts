@@ -39,6 +39,12 @@ describe('Command Palette', () => {
     expect(when('cedtGrader.takeBreak')).toBeUndefined();
   });
 
+  it('offers Test My Code in place of Run Tests and the two Load commands (the Test view keeps its own buttons)', () => {
+    expect(palette.some((p) => p.command === 'cedtGrader.testMyCode')).toBe(false);
+    for (const c of ['runTests', 'loadTestcases', 'loadSampleCases']) expect(when(`cedtGrader.${c}`)).toBe('cedtGrader.devMode');
+    expect(when('cedtGrader.openTests')).toBeUndefined();
+  });
+
   it('lists Show Request Log only while request logging is on, and the crash test only in development', () => {
     expect(when('cedtGrader.showRequestLog')).toBe('config.cedtGrader.debugRequests || cedtGrader.devMode');
     expect(when('cedtGrader.testCrashReport')).toBe('cedtGrader.devMode');

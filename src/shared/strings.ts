@@ -281,10 +281,6 @@ const EN_S = {
     noLanguage: "Can't tell which language this file is.",
     cantOpen: (path: string) => `Couldn't open ${path}.`,
   },
-  runTests: {
-    noCases: 'add or load test cases first',
-  },
-
   crash: {
     notice: 'Grader Submit hit a problem. Nothing has been sent.',
     review: 'Review Report',
@@ -636,8 +632,9 @@ export const EN_W = {
   runFileAsk: 'Asked when running tests',
   automatic: (file: string) => `Automatic: ${file}`,
   whyTip: (why: string) => `Found automatically: ${why}`,
-  runTests: 'Run tests',
-  runTestsTip: 'Run the test cases on your computer',
+  testMyCode: 'Test my code',
+  testMyCodeTip: "Run the test cases on your computer. With none yet, gets the grader's test cases or the statement's samples first. The Test view opens if a case fails.",
+  gettingCases: 'Getting test cases…',
   stopTests: 'Stop',
   stopTestsTip: 'Stop the run',
   waitForRun: 'Wait for the run to finish',

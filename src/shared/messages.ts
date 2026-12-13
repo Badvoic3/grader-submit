@@ -225,7 +225,8 @@ export interface ViewState {
     runCandidates: string[];
   } | null;
   /** The Run tests row and Open tests (null: no file open); `disabledReason` while there is nothing to run. */
-  runTests: { summary: RunSummary; running: boolean; disabledReason: string | null; testsOpen: boolean } | null;
+  /** Test my code with the run's summary; `preparing`: getting the cases before the run. */
+  runTests: { summary: RunSummary; running: boolean; preparing: boolean; testsOpen: boolean } | null;
   /** "Link the whole folder" / "Link only this file" (null: no problem or file); `disabledReason` when it can't be switched on. */
   folderMode: { on: boolean; disabledReason: string | null } | null;
   /** Attachment download in progress (problem id). */
@@ -342,7 +343,7 @@ export type FromWebview =
   | { type: 'downloadAttachment'; problemId: number }
   | { type: 'toggleFolderMode' }
   | { type: 'setFolderRole'; role: 'submit' | 'run'; file: string }
-  | { type: 'runTests' }
+  | { type: 'testMyCode' }
   | { type: 'stopTests' }
   | { type: 'openTests' }
   | { type: 'crashAction'; id: number; action: 'open' | 'dismiss' }

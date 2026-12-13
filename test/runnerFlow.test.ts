@@ -663,12 +663,12 @@ describe('Runner', () => {
       h.tests = { busy: false, samplesBusy: true, statementNoPdf: false, noticeFor: () => null };
     });
 
-    it('main panel: no cases disables Run tests with a reason', async () => {
+    it('main panel: the summary and whether a run is going (Test my code is never disabled for lack of cases)', async () => {
       const r = make(programs());
       await r.onActiveFile();
-      expect(r.panelView()).toEqual({ summary: { kind: 'no-cases' }, running: false, disabledReason: S.runTests.noCases });
+      expect(r.panelView()).toEqual({ summary: { kind: 'no-cases' }, running: false });
       await r.addCase();
-      expect(r.panelView()).toEqual({ summary: { kind: 'not-run' }, running: false, disabledReason: null });
+      expect(r.panelView()).toEqual({ summary: { kind: 'not-run' }, running: false });
     });
 
     it('a linked problem has the Load row; a file with no problem has none, default limits and its name as title', async () => {

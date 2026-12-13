@@ -76,7 +76,7 @@ Requires **VS Code 1.106 or newer**.
 | Section | Purpose |
 |---|---|
 | **Account** | Server selector (when logged out), login/logout controls, and the **🌐** button to open the grader website. |
-| **Current problem** | Active file (or linked folder), matched problem, counted score card, language selector, **Load test cases** / **Load samples**, **Run tests** / **Open tests**, and **Submit to Grader**. |
+| **Current problem** | Active file (or linked folder), matched problem, counted score card, language selector, **Test my code** / **Open tests**, and **Submit to Grader**. |
 | **Result** | Live grading status and the latest submission's score, per-test verdict tiles, group boxes, and compiler messages. |
 | **History** | Every submission for the current problem (including website submissions), expandable with per-test runtime/memory and 1-click source diffing. |
 | **Trophies** | Your first full scores, daily coding streak, completed topics, and per-topic progress bars (shown when `cedtGrader.fun.enabled` is on). |
@@ -143,7 +143,7 @@ Click **Download attachment** on the current problem or any problem row (or run 
 In Folder Mode (whether linked manually, extracted from a zip, matched by folder name, or opened as the workspace root with both `main.cpp` and `student.h` present), Grader Submit detects two roles automatically:
 
 - **Submits (`student.h`):** The single file sent when you press **Submit to Grader** (since `cafe-grader` accepts one file per submission and compiles it with the server's driver).
-- **Runs (`main.cpp`):** The entry-point file containing `main()` that **Run tests** compiles together with the folder's other source files.
+- **Runs (`main.cpp`):** The entry-point file containing `main()` that **Test my code** compiles together with the folder's other source files.
 
 Hover either dropdown (`Automatic: <file>`) to see why that file was selected, or pick a different file from the dropdown to override it. The first option always names the file automatic detection would pick; choosing it forgets your choice.
 
@@ -159,7 +159,7 @@ Grader Submit includes a zero-configuration local test runner for **C++** (`gnu+
 
 ### Loading Cases
 
-At the top of the **Tests** split view (or from the Command Palette), two buttons sit side by side:
+**Test my code** in the panel loads cases by itself when the list is empty: the grader's test cases first, then the statement's samples. To load them yourself (for example to add the samples to the grader's cases), use the two buttons side by side at the top of the **Tests** split view:
 
 - **Load test cases:** Downloads official test cases from the grader API (for problems that publish them). Cases are deduplicated automatically, and trailing `KEY: …` lines printed only by the grader's secret driver are stripped in Folder Mode so local runs match.
 - **Load samples:** Reads the example input/output table directly from the problem statement PDF — works on any problem with a ruled PDF example table, even when the grader hides official test cases.
@@ -168,7 +168,8 @@ What was loaded (or what went wrong) shows as a short notice under the buttons, 
 
 ### Running & Inspecting Cases
 
-- **Run tests (`Grader: Run Tests`):** Saves dirty files (when `cedtGrader.saveBeforeSubmit` is on), compiles your program into a per-user `cedt-grader-bin-…` folder in your temp folder (skipping recompilation when source and headers haven't changed, and building in the extension's own storage instead if the temp folder is mounted `noexec`), and runs each case sequentially with process-group cleanup and a 64 KB display cap.
+- **Test my code (`Grader: Test My Code`):** Gets test cases when there are none (see above), runs them, and opens the **Tests** view only when a case fails, the code doesn't compile, or no cases could be found. When every case passes, the panel just shows the summary.
+- **Running:** Saves dirty files (when `cedtGrader.saveBeforeSubmit` is on), compiles your program into a per-user `cedt-grader-bin-…` folder in your temp folder (skipping recompilation when source and headers haven't changed, and building in the extension's own storage instead if the temp folder is mounted `noexec`), and runs each case sequentially with process-group cleanup and a 64 KB display cap.
 - **Open tests (`Grader: Open Tests`):** Opens the **Tests** split view in a locked editor group beside your code (the command always opens or shows it; the panel's **Open tests** / **Close tests** button also closes it):
   - View **Passed (`AC`)**, **Wrong Answer (`WA`)**, **Time Limit (`TLE`)**, **Runtime Error (`RE`)**, or **Compile Error** with runtime (`ms`) and estimated peak memory (`MB` on macOS and Linux).
   - Every case shows its **Input**. A passed case shows one **Output** block; a failed one shows **Expected** and **Actual** side by side, plus a collapsible **Stderr** (stderr never fails a case if exit code is `0` and stdout matches).
@@ -197,7 +198,7 @@ Click the PDF icon (**Open statement** or `Grader: Open Problem Statement`) to o
 - Press **Submit to Grader** in **Current problem**, click the status bar item (`$(cloud-upload) Submit to Grader`), or run **Grader: Submit Current File**.
 - With `cedtGrader.confirmBeforeSubmit` on (`true`), an auto-matched file asks once right above the Submit button; confirming saves the match as **Chosen by you** so subsequent submits go straight through.
 - With `cedtGrader.saveBeforeSubmit` on (`true`), the file is saved before upload so formatters run first.
-- No keys are bound by default. To submit or run tests from the keyboard, bind **Grader: Submit Current File** or **Grader: Run Tests** in **Keyboard Shortcuts**.
+- No keys are bound by default. To submit or run tests from the keyboard, bind **Grader: Submit Current File** or **Grader: Test My Code** in **Keyboard Shortcuts**.
 
 ### Result Section
 
@@ -316,7 +317,7 @@ In `v1.0.0`, links were stored in `.cedt-grader.json` and test cases were export
 
 ### Local Test Runner & Samples
 
-- **`Run tests` says the compiler was not found.** — Make sure your language's compiler/interpreter (`g++`, `gcc`, `python3`, `javac`/`java`, `rustc`, `go`, `ghc`, `ruby`, `fpc`, `php`) is installed and on `PATH`, or configure its full path in `cedtGrader.runner.compilerPaths`.
+- **`Test my code` says the compiler was not found.** — Make sure your language's compiler/interpreter (`g++`, `gcc`, `python3`, `javac`/`java`, `rustc`, `go`, `ghc`, `ruby`, `fpc`, `php`) is installed and on `PATH`, or configure its full path in `cedtGrader.runner.compilerPaths`.
 - **My program passes locally but fails on the grader (or vice versa).** — Local runs compile `C++` with `-std=gnu++17 -O2 -DEVAL` and compare stdout with trailing spaces ignored. Check for uninitialized variables, out-of-bounds memory access, or platform-specific behavior. Memory figures on macOS/Linux are estimates (Windows shows `—`).
 - **`Load samples` says no example table was found, or a sample case looks wrong.** — PDF extraction reads selectable text from ruled input/output tables. Scanned image PDFs cannot be read, and multi-column or borderless PDF layouts can occasionally merge lines. Compare against the statement PDF and edit the case in the **Tests** view.
 

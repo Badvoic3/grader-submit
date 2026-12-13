@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 — Unreleased
+
+### Testing
+- **One "Test my code" button** in the panel replaces **Run tests**. With no test cases yet, it gets the grader's test cases first, then the statement's samples, and runs them. The **Tests** view opens only when there is something to look at: a failed case, a compile error, or no cases to run. **Open tests** still opens it any time, and the **Tests** view keeps its own **Load test cases** and **Load samples** buttons.
+- **Grader: Test My Code** in the Command Palette; **Run Tests**, **Load Test Cases** and **Load Sample Cases** are no longer listed there (keybindings to them still work).
 
 ### Settings and commands
 - **Settings come in two groups:** the eight everyday settings (login name, server, display language, default language, the two submit options, where attachments go, and the fun extras) under **Grader Submit**, everything else under **Grader Submit › Advanced**. No setting was renamed; your values stay.

@@ -19,6 +19,7 @@
   "command.clearMapping.title": "ยกเลิกการเชื่อมโจทย์ของไฟล์นี้",
   "command.renameFileToProblem.title": "เปลี่ยนชื่อไฟล์ให้ตรงกับโจทย์",
   "command.downloadAttachment.title": "ดาวน์โหลดไฟล์แนบของโจทย์",
+  "command.testMyCode.title": "ทดสอบโค้ด (Test My Code)",
   "command.runTests.title": "รันทดสอบ (Run Tests)",
   "command.openTests.title": "เปิดหน้าทดสอบ (Open Tests)",
   "command.toggleFolderMode.title": "สลับระหว่างการเชื่อมเฉพาะไฟล์นี้กับเชื่อมทั้งโฟลเดอร์",

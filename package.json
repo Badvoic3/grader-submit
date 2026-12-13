@@ -129,6 +129,12 @@
         "category": "%command.category%"
       },
       {
+        "command": "cedtGrader.testMyCode",
+        "title": "%command.testMyCode.title%",
+        "category": "%command.category%",
+        "icon": "$(play)"
+      },
+      {
         "command": "cedtGrader.chooseProblem",
         "title": "%command.chooseProblem.title%",
         "category": "%command.category%",
@@ -364,6 +370,18 @@
         },
         {
           "command": "cedtGrader.takeBreak.swarm",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.runTests",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.loadTestcases",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.loadSampleCases",
           "when": "cedtGrader.devMode"
         }
       ]
