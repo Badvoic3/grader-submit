@@ -39,7 +39,7 @@ describe('reveal the result', () => {
   });
 
   it('both options are on by default', () => {
-    const props = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).contributes.configuration.properties;
+    const props = Object.assign({}, ...JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).contributes.configuration.map((s: { properties: object }) => s.properties));
     expect(props['cedtGrader.saveBeforeSubmit'].default).toBe(true);
     expect(props['cedtGrader.revealResultAfterSubmit'].default).toBe(true);
   });

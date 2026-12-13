@@ -111,6 +111,8 @@ For step-by-step walkthroughs and annotated UI diagrams, see the [**User Guide (
 
 <br>
 
+The Settings editor lists the eight everyday settings (login name, server, display language, default language, the two submit options, where attachments go, and the fun extras) under **Grader Submit**; every other setting is under **Grader Submit › Advanced**.
+
 | Setting | Default | Description |
 |---|---|---|
 | `cedtGrader.displayLanguage` | `en` | Language of the panel, Test view, statement viewer, messages, and status bar: `en` (English), `th` (Thai), or `auto` (Follow VS Code). Command names and setting descriptions follow VS Code's own display language. |
@@ -167,11 +169,12 @@ For step-by-step walkthroughs and annotated UI diagrams, see the [**User Guide (
 | `Grader: Open Problem Statement` | `cedtGrader.openStatement` | Open the problem statement PDF / Markdown tab beside your code. |
 | `Grader: Show Last Result` | `cedtGrader.showLastResult` | Reveal the latest submission result in the panel. |
 | `Grader: Reload Problem List` / `Reload Submission History` | `cedtGrader.refreshProblems` / `cedtGrader.refreshHistory` | Force-refresh the problem list or current problem's submission history. |
-| `Grader: Take a Break` (+ 5 scene commands) | `cedtGrader.takeBreak` (`.sand`, `.donut3d`, `.donut2d`, `.breathe`, `.swarm`) | Open the 5-minute interactive break tab with a random or specific scene. |
-| `Grader: Play Celebration` / `Grader: Show Trophies` | `cedtGrader.playCelebration` / `cedtGrader.showTrophies` | Replay the full-score celebration / open and focus the **Trophies** section. |
+| `Grader: Take a Break` | `cedtGrader.takeBreak` | Open the 5-minute interactive break tab with the scene chosen in `cedtGrader.fun.breakScene`. |
+| `Grader: Show Trophies` | `cedtGrader.showTrophies` | Open and focus the **Trophies** section. |
 | `Grader: Clear Cached Data…` | `cedtGrader.clearCache` | Choose cached files, custom test cases, problem links, or saved login to clear. |
 | `Grader: Clean Up Old Files` | `cedtGrader.cleanUpOldFiles` | Move legacy `.cedt-grader.json`, `.cph/*.prob`, and `.bin` files to the OS Trash. |
-| `Grader: Open Settings` / `Grader: Show Request Log` | `cedtGrader.openSettings` / `cedtGrader.showRequestLog` | Open extension settings / open the `Grader Submit: Requests` output channel. |
+| `Grader: Open Settings` | `cedtGrader.openSettings` | Open extension settings. |
+| `Grader: Show Request Log` | `cedtGrader.showRequestLog` | Open the `Grader Submit: Requests` output channel. Listed only while `cedtGrader.debugRequests` is on. |
 | `Grader: How to Use` / `Grader: Troubleshooting` | `cedtGrader.openUserGuide` / `cedtGrader.openTroubleshooting` | Open `USERGUIDE.md` or the Troubleshooting section on GitHub in your display language. |
 
 </details>

@@ -337,6 +337,34 @@
         {
           "command": "cedtGrader.testCrashReport",
           "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.showRequestLog",
+          "when": "config.cedtGrader.debugRequests || cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.playCelebration",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.takeBreak.sand",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.takeBreak.donut3d",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.takeBreak.donut2d",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.takeBreak.breathe",
+          "when": "cedtGrader.devMode"
+        },
+        {
+          "command": "cedtGrader.takeBreak.swarm",
+          "when": "cedtGrader.devMode"
         }
       ]
     },
@@ -350,35 +378,115 @@
         "mainThreadWebview-cedtGrader.statement": true
       }
     },
-    "configuration": {
-      "title": "%config.title%",
-      "properties": {
-        "cedtGrader.displayLanguage": {
-          "type": "string",
-          "default": "en",
-          "enum": [
-            "en",
-            "th",
-            "auto"
-          ],
-          "enumItemLabels": [
-            "%config.displayLanguage.label.en%",
-            "ไทย (Thai)",
-            "%config.displayLanguage.label.auto%"
-          ],
-          "markdownDescription": "%config.displayLanguage.description%",
-          "enumDescriptions": [
-            "%config.displayLanguage.enum.en%",
-            "%config.displayLanguage.enum.th%",
-            "%config.displayLanguage.enum.auto%"
-          ]
-        },
-        "cedtGrader.panel.sections": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
+    "configuration": [
+      {
+        "title": "%config.title%",
+        "order": 1,
+        "properties": {
+          "cedtGrader.username": {
             "type": "string",
+            "default": "",
+            "scope": "application",
+            "description": "%config.username.description%",
+            "order": 1
+          },
+          "cedtGrader.baseUrl": {
+            "type": "string",
+            "default": "https://cedt-grader.nattee.net",
+            "scope": "application",
+            "markdownDescription": "%config.baseUrl.description%",
+            "order": 2
+          },
+          "cedtGrader.displayLanguage": {
+            "type": "string",
+            "default": "en",
             "enum": [
+              "en",
+              "th",
+              "auto"
+            ],
+            "enumItemLabels": [
+              "%config.displayLanguage.label.en%",
+              "ไทย (Thai)",
+              "%config.displayLanguage.label.auto%"
+            ],
+            "markdownDescription": "%config.displayLanguage.description%",
+            "enumDescriptions": [
+              "%config.displayLanguage.enum.en%",
+              "%config.displayLanguage.enum.th%",
+              "%config.displayLanguage.enum.auto%"
+            ],
+            "order": 3
+          },
+          "cedtGrader.defaultLanguage": {
+            "type": "string",
+            "default": "C++",
+            "description": "%config.defaultLanguage.description%",
+            "order": 4
+          },
+          "cedtGrader.confirmBeforeSubmit": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.confirmBeforeSubmit.description%",
+            "order": 5
+          },
+          "cedtGrader.saveBeforeSubmit": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.saveBeforeSubmit.description%",
+            "order": 6
+          },
+          "cedtGrader.attachments.saveTo": {
+            "type": "string",
+            "default": "activeFileFolder",
+            "enum": [
+              "activeFileFolder",
+              "workspaceRoot",
+              "ask"
+            ],
+            "enumDescriptions": [
+              "%config.attachments.saveTo.activeFileFolder%",
+              "%config.attachments.saveTo.workspaceRoot%",
+              "%config.attachments.saveTo.ask%"
+            ],
+            "description": "%config.attachments.saveTo.description%",
+            "order": 7
+          },
+          "cedtGrader.fun.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.fun.enabled.description%",
+            "order": 8
+          }
+        }
+      },
+      {
+        "title": "%config.advancedTitle%",
+        "order": 2,
+        "properties": {
+          "cedtGrader.panel.sections": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "account",
+                "current",
+                "result",
+                "history",
+                "trophies",
+                "problems"
+              ],
+              "enumDescriptions": [
+                "%config.panel.sections.account%",
+                "%config.panel.sections.current%",
+                "%config.panel.sections.result%",
+                "%config.panel.sections.history%",
+                "%config.panel.sections.trophies%",
+                "%config.panel.sections.problems%"
+              ]
+            },
+            "default": [
               "account",
               "current",
               "result",
@@ -386,234 +494,197 @@
               "trophies",
               "problems"
             ],
+            "markdownDescription": "%config.panel.sections.description%",
+            "order": 1
+          },
+          "cedtGrader.panel.openOnStartup": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.panelOpenOnStartup.description%",
+            "order": 2
+          },
+          "cedtGrader.panel.look": {
+            "type": "string",
+            "default": "subtle",
+            "enum": [
+              "subtle",
+              "plain"
+            ],
             "enumDescriptions": [
-              "%config.panel.sections.account%",
-              "%config.panel.sections.current%",
-              "%config.panel.sections.result%",
-              "%config.panel.sections.history%",
-              "%config.panel.sections.trophies%",
-              "%config.panel.sections.problems%"
-            ]
+              "%config.panel.look.subtle%",
+              "%config.panel.look.plain%"
+            ],
+            "description": "%config.panel.look.description%",
+            "order": 3
           },
-          "default": [
-            "account",
-            "current",
-            "result",
-            "history",
-            "trophies",
-            "problems"
-          ],
-          "markdownDescription": "%config.panel.sections.description%"
-        },
-        "cedtGrader.panel.compact": {
-          "type": "boolean",
-          "default": false,
-          "markdownDescription": "%config.panel.compact.description%"
-        },
-        "cedtGrader.panel.look": {
-          "type": "string",
-          "default": "subtle",
-          "enum": [
-            "subtle",
-            "plain"
-          ],
-          "enumDescriptions": [
-            "%config.panel.look.subtle%",
-            "%config.panel.look.plain%"
-          ],
-          "description": "%config.panel.look.description%"
-        },
-        "cedtGrader.panel.openOnStartup": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.panelOpenOnStartup.description%"
-        },
-        "cedtGrader.panel.topicClickOrder": {
-          "type": "string",
-          "enum": [
-            "showFirst",
-            "hideFirst"
-          ],
-          "enumDescriptions": [
-            "%config.panel.topicClickOrder.showFirst%",
-            "%config.panel.topicClickOrder.hideFirst%"
-          ],
-          "default": "showFirst",
-          "markdownDescription": "%config.panel.topicClickOrder.description%"
-        },
-        "cedtGrader.runner.defaultTimeLimitSeconds": {
-          "type": "number",
-          "default": 10,
-          "minimum": 0.1,
-          "maximum": 60,
-          "markdownDescription": "%config.runner.defaultTimeLimitSeconds.description%"
-        },
-        "cedtGrader.runner.defaultMemoryLimitMB": {
-          "type": "number",
-          "default": 1024,
-          "minimum": 1,
-          "markdownDescription": "%config.runner.defaultMemoryLimitMB.description%"
-        },
-        "cedtGrader.runner.compilerPaths": {
-          "type": "object",
-          "default": {},
-          "additionalProperties": {
-            "type": "string"
+          "cedtGrader.panel.compact": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.panel.compact.description%",
+            "order": 4
           },
-          "scope": "application",
-          "markdownDescription": "%config.runner.compilerPaths.description%"
-        },
-        "cedtGrader.runner.extraCompileArgs": {
-          "type": "object",
-          "default": {},
-          "additionalProperties": {
-            "type": "array",
-            "items": {
+          "cedtGrader.panel.topicClickOrder": {
+            "type": "string",
+            "enum": [
+              "showFirst",
+              "hideFirst"
+            ],
+            "enumDescriptions": [
+              "%config.panel.topicClickOrder.showFirst%",
+              "%config.panel.topicClickOrder.hideFirst%"
+            ],
+            "default": "showFirst",
+            "markdownDescription": "%config.panel.topicClickOrder.description%",
+            "order": 5
+          },
+          "cedtGrader.statementBeside": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.statementBeside.description%",
+            "order": 6
+          },
+          "cedtGrader.statementFollowsFile": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.statementFollowsFile.description%",
+            "order": 7
+          },
+          "cedtGrader.revealResultAfterSubmit": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.revealResultAfterSubmit.description%",
+            "order": 8
+          },
+          "cedtGrader.explorer.badge": {
+            "type": "string",
+            "default": "score",
+            "enum": [
+              "score",
+              "tag",
+              "off"
+            ],
+            "enumDescriptions": [
+              "%config.explorer.badge.score%",
+              "%config.explorer.badge.tag%",
+              "%config.explorer.badge.off%"
+            ],
+            "description": "%config.explorer.badge.description%",
+            "order": 9
+          },
+          "cedtGrader.explorer.colors": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.explorer.colors.description%",
+            "order": 10
+          },
+          "cedtGrader.fun.celebrate": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.fun.celebrate.description%",
+            "order": 11
+          },
+          "cedtGrader.fun.breakReminder": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.fun.breakReminder.description%",
+            "order": 12
+          },
+          "cedtGrader.fun.breakMinutes": {
+            "type": "number",
+            "default": 90,
+            "minimum": 30,
+            "description": "%config.fun.breakMinutes.description%",
+            "order": 13
+          },
+          "cedtGrader.fun.breakScene": {
+            "type": "string",
+            "default": "random",
+            "enum": [
+              "random",
+              "sand",
+              "donut3d",
+              "donut2d",
+              "breathe",
+              "swarm"
+            ],
+            "enumDescriptions": [
+              "%config.fun.breakScene.random%",
+              "%config.fun.breakScene.sand%",
+              "%config.fun.breakScene.donut3d%",
+              "%config.fun.breakScene.donut2d%",
+              "%config.fun.breakScene.breathe%",
+              "%config.fun.breakScene.swarm%"
+            ],
+            "description": "%config.fun.breakScene.description%",
+            "order": 14
+          },
+          "cedtGrader.fileNamePattern": {
+            "type": "string",
+            "default": "{name}.{ext}",
+            "markdownDescription": "%config.fileNamePattern.description%",
+            "order": 15
+          },
+          "cedtGrader.runner.defaultTimeLimitSeconds": {
+            "type": "number",
+            "default": 10,
+            "minimum": 0.1,
+            "maximum": 60,
+            "markdownDescription": "%config.runner.defaultTimeLimitSeconds.description%",
+            "order": 16
+          },
+          "cedtGrader.runner.defaultMemoryLimitMB": {
+            "type": "number",
+            "default": 1024,
+            "minimum": 1,
+            "markdownDescription": "%config.runner.defaultMemoryLimitMB.description%",
+            "order": 17
+          },
+          "cedtGrader.runner.compilerPaths": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": {
               "type": "string"
-            }
+            },
+            "scope": "application",
+            "markdownDescription": "%config.runner.compilerPaths.description%",
+            "order": 18
           },
-          "scope": "application",
-          "markdownDescription": "%config.runner.extraCompileArgs.description%"
-        },
-        "cedtGrader.baseUrl": {
-          "type": "string",
-          "default": "https://cedt-grader.nattee.net",
-          "scope": "application",
-          "markdownDescription": "%config.baseUrl.description%"
-        },
-        "cedtGrader.username": {
-          "type": "string",
-          "default": "",
-          "scope": "application",
-          "description": "%config.username.description%"
-        },
-        "cedtGrader.pollIntervalSeconds": {
-          "type": "number",
-          "default": 5,
-          "minimum": 3,
-          "description": "%config.pollIntervalSeconds.description%"
-        },
-        "cedtGrader.confirmBeforeSubmit": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.confirmBeforeSubmit.description%"
-        },
-        "cedtGrader.saveBeforeSubmit": {
-          "type": "boolean",
-          "default": true,
-          "markdownDescription": "%config.saveBeforeSubmit.description%"
-        },
-        "cedtGrader.revealResultAfterSubmit": {
-          "type": "boolean",
-          "default": true,
-          "markdownDescription": "%config.revealResultAfterSubmit.description%"
-        },
-        "cedtGrader.debugRequests": {
-          "type": "boolean",
-          "default": false,
-          "markdownDescription": "%config.debugRequests.description%"
-        },
-        "cedtGrader.statementBeside": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.statementBeside.description%"
-        },
-        "cedtGrader.attachments.saveTo": {
-          "type": "string",
-          "default": "activeFileFolder",
-          "enum": ["activeFileFolder", "workspaceRoot", "ask"],
-          "enumDescriptions": [
-            "%config.attachments.saveTo.activeFileFolder%",
-            "%config.attachments.saveTo.workspaceRoot%",
-            "%config.attachments.saveTo.ask%"
-          ],
-          "description": "%config.attachments.saveTo.description%"
-        },
-        "cedtGrader.explorer.badge": {
-          "type": "string",
-          "default": "score",
-          "enum": [
-            "score",
-            "tag",
-            "off"
-          ],
-          "enumDescriptions": [
-            "%config.explorer.badge.score%",
-            "%config.explorer.badge.tag%",
-            "%config.explorer.badge.off%"
-          ],
-          "description": "%config.explorer.badge.description%"
-        },
-        "cedtGrader.explorer.colors": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.explorer.colors.description%"
-        },
-        "cedtGrader.fun.enabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.fun.enabled.description%"
-        },
-        "cedtGrader.fun.celebrate": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.fun.celebrate.description%"
-        },
-        "cedtGrader.fun.breakReminder": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.fun.breakReminder.description%"
-        },
-        "cedtGrader.fun.breakMinutes": {
-          "type": "number",
-          "default": 90,
-          "minimum": 30,
-          "description": "%config.fun.breakMinutes.description%"
-        },
-        "cedtGrader.fun.breakScene": {
-          "type": "string",
-          "default": "random",
-          "enum": [
-            "random",
-            "sand",
-            "donut3d",
-            "donut2d",
-            "breathe",
-            "swarm"
-          ],
-          "enumDescriptions": [
-            "%config.fun.breakScene.random%",
-            "%config.fun.breakScene.sand%",
-            "%config.fun.breakScene.donut3d%",
-            "%config.fun.breakScene.donut2d%",
-            "%config.fun.breakScene.breathe%",
-            "%config.fun.breakScene.swarm%"
-          ],
-          "description": "%config.fun.breakScene.description%"
-        },
-        "cedtGrader.statementFollowsFile": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.statementFollowsFile.description%"
-        },
-        "cedtGrader.defaultLanguage": {
-          "type": "string",
-          "default": "C++",
-          "description": "%config.defaultLanguage.description%"
-        },
-        "cedtGrader.fileNamePattern": {
-          "type": "string",
-          "default": "{name}.{ext}",
-          "markdownDescription": "%config.fileNamePattern.description%"
-        },
-        "cedtGrader.cacheMaxMB": {
-          "type": "number",
-          "default": 100,
-          "minimum": 10,
-          "markdownDescription": "%config.cacheMaxMB.description%"
+          "cedtGrader.runner.extraCompileArgs": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "scope": "application",
+            "markdownDescription": "%config.runner.extraCompileArgs.description%",
+            "order": 19
+          },
+          "cedtGrader.pollIntervalSeconds": {
+            "type": "number",
+            "default": 5,
+            "minimum": 3,
+            "description": "%config.pollIntervalSeconds.description%",
+            "order": 20
+          },
+          "cedtGrader.cacheMaxMB": {
+            "type": "number",
+            "default": 100,
+            "minimum": 10,
+            "markdownDescription": "%config.cacheMaxMB.description%",
+            "order": 21
+          },
+          "cedtGrader.debugRequests": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.debugRequests.description%",
+            "order": 22
+          }
         }
       }
-    },
+    ],
     "colors": [
       {
         "id": "cedtGrader.explorer.solved",

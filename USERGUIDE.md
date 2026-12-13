@@ -258,15 +258,15 @@ Controlled by `cedtGrader.fun.enabled` (default `true`; turning it `false` hides
   <img src="media/readme/trophies.png" width="380" alt="Trophies section showing first 100s count, day streak with best streak, completed topics, and per-topic progress bars">
 </p>
 
-- **First-Full-Score Celebration (`cedtGrader.fun.celebrate`):** The first time a problem reaches a counted score of `100` (or passes every test on raw-sum / hint-capped problems), the Result card plays a ring fill, confetti burst, ribbon, and trophy toast. Replay anytime with **Grader: Play Celebration**.
+- **First-Full-Score Celebration (`cedtGrader.fun.celebrate`):** The first time a problem reaches a counted score of `100` (or passes every test on raw-sum / hint-capped problems), the Result card plays a ring fill, confetti burst, ribbon, and trophy toast.
 - **Trophies Section (`Grader: Show Trophies`):** Displays your total **First 100s**, current and best daily **Streak**, **Whole topics** completed, and progress bars for every course topic.
 - **Break Reminder (`cedtGrader.fun.breakReminder`, `cedtGrader.fun.breakMinutes`):** After `90` minutes of active coding (edits, test runs, submits; a 10-minute idle gap resets the timer), a quiet `☕ Break?` hint appears in the status bar. Between 20 and 60 minutes later — only at a natural stopping point (after a full score, all local tests passing, or switching problems; never after a failure or during an exam) and at most twice a day — an inline prompt offers **Start a 5-min break**, **Snooze 30 min**, or **Not today**.
-- **Five Interactive Break Scenes (`cedtGrader.fun.breakScene`):** Transforms the visible lines of your open code (with real syntax highlighting) into an interactive 5-minute break tab with smooth spring entry/exit:
-  1. **Falling Code (`sand`):** Code characters fall like sand; push, scoop, or pour them with the mouse (`Grader: Take a Break: Falling Code`).
-  2. **3D Donut (`donut3d`):** Code spins into a 3D torus (`Grader: Take a Break: 3D Donut`).
-  3. **2D Donut (`donut2d`):** Code spins into a flat text donut (`Grader: Take a Break: 2D Donut`).
-  4. **Breathing (`breathe`):** Code forms a calm ring that expands and contracts with a 4-second breath cycle (`Grader: Take a Break: Breathing`).
-  5. **Swarm (`swarm`):** Code swirls through a 2D grid-fluid simulation around your pointer, for as long as it rests in the tab, and wanders once you move it away (`Grader: Take a Break: Swarm`).
+- **Five Interactive Break Scenes (`cedtGrader.fun.breakScene`):** Transforms the visible lines of your open code (with real syntax highlighting) into an interactive 5-minute break tab with smooth spring entry/exit. **Grader: Take a Break** opens the scene chosen in `cedtGrader.fun.breakScene` (by default a different one each time):
+  1. **Falling Code (`sand`):** Code characters fall like sand; push, scoop, or pour them with the mouse.
+  2. **3D Donut (`donut3d`):** Code spins into a 3D torus.
+  3. **2D Donut (`donut2d`):** Code spins into a flat text donut.
+  4. **Breathing (`breathe`):** Code forms a calm ring that expands and contracts with a 4-second breath cycle.
+  5. **Swarm (`swarm`):** Code swirls through a 2D grid-fluid simulation around your pointer, for as long as it rests in the tab, and wanders once you move it away.
 
 ---
 

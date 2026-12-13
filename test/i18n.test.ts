@@ -141,7 +141,7 @@ describe('VS Code texts (package.nls.json)', () => {
   it('titles and descriptions are not hard-coded in package.json', () => {
     const pkg = JSON.parse(pkgText);
     for (const c of pkg.contributes.commands) expect(c.title).toMatch(/^%.+%$/);
-    for (const p of Object.values<Record<string, string>>(pkg.contributes.configuration.properties)) {
+    for (const p of pkg.contributes.configuration.flatMap((s: { properties: Record<string, Record<string, string>> }) => Object.values(s.properties))) {
       expect(p.description ?? p.markdownDescription).toMatch(/^%.+%$/);
     }
   });
@@ -156,7 +156,7 @@ describe('VS Code texts (package.nls.json)', () => {
   });
 
   it('the language setting offers English, Thai and Follow VS Code', () => {
-    const p = JSON.parse(pkgText).contributes.configuration.properties['cedtGrader.displayLanguage'];
+    const p = JSON.parse(pkgText).contributes.configuration[0].properties['cedtGrader.displayLanguage'];
     expect(p.enum).toEqual(['en', 'th', 'auto']);
     expect(p.default).toBe('en');
   });

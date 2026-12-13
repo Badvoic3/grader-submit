@@ -23,7 +23,7 @@ describe('scalability: nothing course-specific or scattered', () => {
     const hits = FILES.filter((f) => !f.endsWith('constants.ts') && readFileSync(f, 'utf8').includes('cedt-grader.nattee.net'));
     expect(hits).toEqual([]);
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-    expect(pkg.contributes.configuration.properties['cedtGrader.baseUrl'].default).toBe(DEFAULT_BASE_URL);
+    expect(pkg.contributes.configuration[0].properties['cedtGrader.baseUrl'].default).toBe(DEFAULT_BASE_URL);
   });
 
   it('the score cap 100 is one named constant (no literal 100 in score logic)', () => {

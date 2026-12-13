@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Settings and commands
+- **Settings come in two groups:** the eight everyday settings (login name, server, display language, default language, the two submit options, where attachments go, and the fun extras) under **Grader Submit**, everything else under **Grader Submit › Advanced**. No setting was renamed; your values stay.
+- **A shorter Command Palette:** the five per-scene break commands and **Play Celebration** are no longer listed; **Take a Break** opens the scene chosen in `cedtGrader.fun.breakScene`. **Show Request Log** is listed only while `cedtGrader.debugRequests` is on. Keybindings to these commands still work.
+
 ### Attachments
 - **Choose where attachments are saved** (`cedtGrader.attachments.saveTo`): beside the active file (`activeFileFolder`, the default and the old behaviour), at the workspace root (`workspaceRoot`), or in a folder you pick each time (`ask`). Contributed by @atsuiiw.
 

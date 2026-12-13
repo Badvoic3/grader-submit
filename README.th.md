@@ -111,6 +111,8 @@
 
 <br>
 
+หน้าตั้งค่าจะแสดงการตั้งค่าที่ใช้บ่อย 8 รายการ (ชื่อผู้ใช้ เซิร์ฟเวอร์ ภาษาที่แสดง ภาษาเริ่มต้น ตัวเลือกการส่ง 2 รายการ ที่เก็บไฟล์แนบ และลูกเล่นเสริม) ไว้ใต้ **Grader Submit** ส่วนการตั้งค่าที่เหลืออยู่ใต้ **Grader Submit › ขั้นสูง**
+
 | การตั้งค่า | ค่าเริ่มต้น | คำอธิบาย |
 |---|---|---|
 | `cedtGrader.displayLanguage` | `en` | ภาษาของแผง Grader หน้าทดสอบ หน้าต่างอ่านโจทย์ ข้อความแจ้งเตือน และแถบสถานะ: `en` (English), `th` (ภาษาไทย) หรือ `auto` (ตามภาษาของ VS Code) ส่วนชื่อคำสั่งและคำอธิบายในการตั้งค่าจะเปลี่ยนตามภาษาของ VS Code |
@@ -167,11 +169,12 @@
 | `Grader: เปิดโจทย์` (`Open Problem Statement`) | `cedtGrader.openStatement` | เปิดแท็บอ่านโจทย์ PDF / Markdown ด้านข้างโค้ด |
 | `Grader: แสดงผลตรวจล่าสุด` (`Show Last Result`) | `cedtGrader.showLastResult` | เปิดดูผลตรวจของการส่งครั้งล่าสุดในแผง Grader |
 | `Grader: โหลดรายการโจทย์ใหม่` / `โหลดประวัติการส่งใหม่` | `cedtGrader.refreshProblems` / `cedtGrader.refreshHistory` | โหลดรายการโจทย์ทั้งหมดหรือประวัติการส่งของโจทย์ปัจจุบันใหม่ |
-| `Grader: พักสายตาสักครู่` (+ คำสั่งเลือกฉากทั้ง 5 แบบ) | `cedtGrader.takeBreak` (`.sand`, `.donut3d`, `.donut2d`, `.breathe`, `.swarm`) | เปิดแท็บพักสายตา 5 นาทีแบบสุ่มฉากหรือระบุฉากที่ต้องการ |
-| `Grader: เล่นเอฟเฟกต์ฉลอง` / `ดูถ้วยรางวัล` | `cedtGrader.playCelebration` / `cedtGrader.showTrophies` | เล่นเอฟเฟกต์ฉลองคะแนนเต็มซ้ำอีกครั้ง / เปิดและเลื่อนไปที่ส่วน **ถ้วยรางวัล** |
+| `Grader: พักสายตาสักครู่` | `cedtGrader.takeBreak` | เปิดแท็บพักสายตา 5 นาที ด้วยฉากที่เลือกไว้ใน `cedtGrader.fun.breakScene` |
+| `Grader: ดูถ้วยรางวัล` | `cedtGrader.showTrophies` | เปิดและเลื่อนไปที่ส่วน **ถ้วยรางวัล** |
 | `Grader: ล้างข้อมูลแคช…` (`Clear Cached Data…`) | `cedtGrader.clearCache` | เลือกล้างไฟล์ที่ดาวน์โหลดไว้ test case ที่เพิ่มเอง การเชื่อมโจทย์ หรือข้อมูลเข้าสู่ระบบ |
 | `Grader: ล้างไฟล์เก่า` (`Clean Up Old Files`) | `cedtGrader.cleanUpOldFiles` | ย้ายไฟล์ระบบเก่า (`.cedt-grader.json`, `.cph/*.prob`, `.bin`) ไปไว้ในถังขยะ |
-| `Grader: เปิดการตั้งค่า` / `แสดงบันทึกคำขอ (Request Log)` | `cedtGrader.openSettings` / `cedtGrader.showRequestLog` | เปิดหน้าตั้งค่าของส่วนขยาย / เปิดช่อง Output `Grader Submit: Requests` |
+| `Grader: เปิดการตั้งค่า` | `cedtGrader.openSettings` | เปิดหน้าตั้งค่าของส่วนขยาย |
+| `Grader: แสดงบันทึกคำขอ (Request Log)` | `cedtGrader.showRequestLog` | เปิดช่อง Output `Grader Submit: Requests` แสดงในรายการคำสั่งเฉพาะตอนเปิด `cedtGrader.debugRequests` อยู่ |
 | `Grader: วิธีใช้งาน` / `การแก้ปัญหาเบื้องต้น` (`How to Use` / `Troubleshooting`) | `cedtGrader.openUserGuide` / `cedtGrader.openTroubleshooting` | เปิดคู่มือการใช้งานหรือส่วนการแก้ปัญหาเบื้องต้นบน GitHub ตามภาษาที่ตั้งไว้ |
 
 </details>
