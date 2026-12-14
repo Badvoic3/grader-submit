@@ -8,7 +8,7 @@ import { Builder, buildRoot, type Program } from '../runner/compile';
 import { runCases } from '../runner/execute';
 import { detectRunnerLanguage, type RunnerLanguage, Toolchains } from '../runner/languages';
 import { nodeProcessApi } from '../runner/process';
-import { allPassed, emptyState, nextSampleTip, noteText, type RunState, sampleTipShown, startBuild, summarize } from '../runner/state';
+import { allPassed, caseMark, emptyState, nextSampleTip, noteText, type RunState, sampleTipShown, startBuild, summarize } from '../runner/state';
 import type { CaseList, CaseOwner, CaseRun, ProcessApi, RunLimits, RunnerCase, RunSummary } from '../runner/types';
 import { RUNNER } from '../shared/constants';
 import type { TestsHead, ViewState } from '../shared/messages';
@@ -98,9 +98,12 @@ export class Runner {
     return summarize(this.shown(owner)?.cases ?? [], this.state(owner));
   }
 
-  /** The main panel's Test my code row. */
+  /** The main panel's Test my code row: the summary, and one mark per case for its bars. */
   panelView(): Omit<NonNullable<ViewState['runTests']>, 'testsOpen' | 'preparing'> {
-    return { summary: this.summary(), running: this.running };
+    const owner = this.owner();
+    const cases = this.shown(owner)?.cases ?? [];
+    const runs = owner ? this.state(owner).runs : new Map<string, CaseRun>();
+    return { summary: this.summary(), running: this.running, marks: cases.map((c) => caseMark(runs.get(c.id))) };
   }
 
   /** What the Test view shows; `key` changes when another list takes over. */

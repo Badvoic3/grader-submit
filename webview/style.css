@@ -386,15 +386,6 @@ input::placeholder { color: var(--vscode-input-placeholderForeground); }
 
 /* ------------------------------------------------------------ score card */
 
-.score-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--vscode-editorWidget-background, transparent);
-}
 .score-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); }
 .score-facts > :not(.mono) { white-space: nowrap; } /* whole items wrap, never "-10 AI | assist" */
 .score-facts strong { color: var(--vscode-foreground); font-variant-numeric: tabular-nums; }
@@ -454,8 +445,6 @@ input::placeholder { color: var(--vscode-input-placeholderForeground); }
 
 /* ------------------------------------------------------------- linking */
 
-.run-rows { display: flex; flex-direction: column; gap: var(--gap); }
-.run-rows .row .btn { flex: 1 1 auto; min-width: 0; }
 .run-icon { color: var(--ok); }
 .run-pill { font-weight: 600; white-space: nowrap; }
 .run-pill.quiet { color: var(--muted); }
@@ -552,10 +541,6 @@ body.vscode-high-contrast .segmented .seg.active, body.vscode-high-contrast .top
 /* ---------------------------------------------------------- problem header */
 
 .combo-text { display: flex; flex-direction: column; min-width: 0; }
-.source-line { gap: 4px; }
-.source-line .codicon { font-size: 12px; }
-.source-line.suggested { color: var(--warn); }
-.source-line.suggested .btn { padding: 1px 8px; }
 .score-pill { font-weight: 600; }
 
 /* ------------------------------------------------------------------ legend */
@@ -572,7 +557,8 @@ body.vscode-high-contrast .segmented .seg.active, body.vscode-high-contrast .top
 /* ---------------------------------------------------------- phase 3/4 bits */
 
 /* Layout A: the account has no section header; logged in it is one line with the ⋯ menu. */
-#sec-account > summary { display: none; }
+#sec-account > summary, #sec-current > summary { display: none; }
+.tested-head .run-pill { border: none; padding: 0; background: none; font-size: inherit; font-weight: 600; }
 .account-name { min-width: 0; }
 .account-help { gap: 6px 12px; }
 .server-line { margin-top: 6px; gap: 8px; flex-wrap: wrap; }
@@ -672,7 +658,6 @@ body.vscode-high-contrast .segmented .seg.active, body.vscode-high-contrast .top
 /* Answer buttons can be long (folder names): wrap inside the box instead of overflowing it. */
 .prompt .row.gap { flex-wrap: wrap; }
 .prompt .btn { white-space: normal; overflow-wrap: anywhere; text-align: start; max-width: 100%; }
-.source-line.source-suggested .codicon { color: var(--warn); }
 .linked-row { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; border-top: 1px solid var(--vscode-widget-border, transparent); }
 .linked-row:first-child { border-top: none; }
 .linked-row.current .codicon { color: var(--vscode-focusBorder); }
@@ -684,11 +669,6 @@ body.vscode-high-contrast .segmented .seg.active, body.vscode-high-contrast .top
    tooltip), slimmer Submit button, 12 px tiles. */
 body.compact .section > summary { height: 20px; }
 body.compact .section-body { padding: 3px 8px 6px 14px; gap: 5px; }
-body.compact .score-card { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 3px 6px; }
-body.compact .score-card > .score-row { flex: 0 0 auto; }
-body.compact .score-card > .score-row > .grow,
-body.compact .score-card > .score-row > span:nth-child(3) { display: none; }
-body.compact .score-card .score { font-size: 1.1em; }
 body.compact .score-facts { gap: 0 8px; }
 body.compact #sec-result .score { font-size: 1.2em; }
 body.compact .problem-full { display: none; }
@@ -809,3 +789,42 @@ body.vscode-high-contrast.fx .score-card, body.vscode-high-contrast.fx .segmente
     backdrop-filter: blur(12px);
   }
 }
+
+/* ------------------------------------------- layout A: the current-problem card */
+.is-for { font-size: 0.92em; min-width: 0; }
+.account-host { margin-left: 6px; }
+.combo.guess { border-style: dashed; }
+.guess-actions, .problem-field > .row.gap { flex-wrap: wrap; }
+/* The score block (look picked 2026-12-15: a big number over the verdict strip, beside a rule in the score's colour). */
+.code { font-family: var(--vscode-editor-font-family, ui-monospace, monospace); }
+.score-box { display: flex; flex-direction: column; gap: 4px; }
+.score-block { padding: 2px 0 2px 12px; border-left: 3px solid var(--muted); min-width: 0; }
+.score-block.score-full { border-left-color: var(--ok); }
+.score-block.score-partial { border-left-color: var(--warn); }
+.score-block.score-zero { border-left-color: var(--bad); }
+.score-block > .score { font: 700 40px/1 var(--vscode-editor-font-family, ui-monospace, monospace); letter-spacing: -1px; }
+.score-block > .score small { font-size: 16px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.score-under { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 4px; }
+.score-under .penalty { font-weight: 600; }
+.card-strip { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
+.card-strip > .tile { width: auto; height: 22px; font: 700 11px/22px var(--vscode-editor-font-family, ui-monospace, monospace); }
+.card-strip.many { display: flex; flex-wrap: wrap; }
+.card-strip.many > .tile { width: 16px; height: 16px; line-height: 16px; font-size: 9px; }
+@media (max-width: 279px) { .score-block > .score { font-size: 34px; } }
+.tested-line { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tested-line:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.tested-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.bars { display: flex; gap: 3px; }
+.bars > i { flex: 1; height: 5px; border-radius: 2px; }
+.bars > i.v-waiting { background: var(--rim, var(--border)); }
+.folder-line { gap: 6px; align-items: flex-start; }
+.folder-line .codicon { margin-top: 2px; }
+.folder-roles { display: flex; flex-direction: column; gap: var(--gap); }
+/* Read problem | Test my code, the test summary under them, then Submit (outside the grid, full width). */
+.loop { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.loop > .btn { min-width: 0; justify-content: center; }
+.loop.single > .btn { grid-column: 1 / -1; }
+/* Narrow sidebars: the two buttons stack. */
+@media (max-width: 279px) { .loop { grid-template-columns: 1fr; } }
+body.compact .score-block > .score { font-size: 28px; }
+body.compact .card-strip > .tile { height: 16px; line-height: 16px; }

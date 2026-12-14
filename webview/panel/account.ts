@@ -122,7 +122,7 @@ export function renderAccount(s: ViewState): void {
         el('span', { class: 'dot ok', 'aria-hidden': 'true' }),
         el('span', { class: 'grow ellipsis account-name', title: W.userOnHost(a.fullName ? `${a.fullName} (${a.username})` : a.username, host) },
           el('strong', {}, a.fullName || a.username),
-          el('span', { class: 'muted small' }, ` · ${host}`),
+          el('span', { class: 'muted small account-host' }, host),
         ),
         moreButton(),
       ),

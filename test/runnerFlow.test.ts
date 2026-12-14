@@ -666,9 +666,10 @@ describe('Runner', () => {
     it('main panel: the summary and whether a run is going (Test my code is never disabled for lack of cases)', async () => {
       const r = make(programs());
       await r.onActiveFile();
-      expect(r.panelView()).toEqual({ summary: { kind: 'no-cases' }, running: false });
+      expect(r.panelView()).toEqual({ summary: { kind: 'no-cases' }, running: false, marks: [] });
       await r.addCase();
-      expect(r.panelView()).toEqual({ summary: { kind: 'not-run' }, running: false });
+      // One mark per case for the panel's bars: a case not run yet is "waiting".
+      expect(r.panelView()).toEqual({ summary: { kind: 'not-run' }, running: false, marks: ['waiting'] });
     });
 
     it('a linked problem has the Load row; a file with no problem has none, default limits and its name as title', async () => {

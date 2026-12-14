@@ -87,3 +87,15 @@ export function nextSampleTip(tip: Tip, cases: readonly RunnerCase[], runs: Resu
 export function sampleTipShown(tip: Tip, cases: readonly RunnerCase[], runs: Results): boolean {
   return !tip?.dismissed && (tip?.failedRuns ?? 0) >= RUNNER.sampleTipRuns && onlySamplesFail(cases, runs);
 }
+
+/** A case's mark for the panel's bars, in the grader's verdict names (a case not run, or running, is `waiting`). */
+export function caseMark(run: CaseRun | undefined): 'correct' | 'wrong' | 'time_limit' | 'memory_limit' | 'crash' | 'waiting' {
+  if (run?.state !== 'done' || !run.verdict) return 'waiting';
+  switch (run.verdict) {
+    case 'AC': return 'correct';
+    case 'TLE': return 'time_limit';
+    case 'MLE': return 'memory_limit';
+    case 'RE': return 'crash';
+    default: return 'wrong'; // WA, OLE
+  }
+}

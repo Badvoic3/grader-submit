@@ -5,6 +5,13 @@
 ### Panel
 - **A ⋯ menu on the account line** holds what used to be a row of icons: the problem's actions (statement, copy name, website, attachment), Change problem…, the folder switch, auto-detect, rename, unlink, Open tests, then Refresh problem list, the grader website, Settings, How to use, Troubleshooting and Log out. Items that can't be used now say why. Right-click on the problem still opens the problem's part of it.
 - **The account is one line** (name · server) with no section header, always at the top of the panel. Logged out, the server address hides behind **Use another server** under **Log in**.
+- **The current-problem card follows one loop: Read → Test → Submit.** "`<file>` is for" sits over the problem picker; how the file got its problem (file name, folder, your choice) is in the picker's tooltip. A guess says "looks like" with **Yes, that one** / **Choose another**; a file with no problem asks "Which problem is `<file>` for?" with **Find it for me**.
+- **Your score is one big number** beside a thin rule in its colour, with the tries and any penalty under it and the counted submission's result per test as a strip (best, latest and where penalties came from are in the number's tooltip). Numbers, verdicts and file names use the editor's font.
+- **On your computer** shows the local test result with one bar per case, right above **Read problem** / **Test my code**; a click opens or closes the Test view.
+- **Read problem** and **Test my code** sit side by side above **Submit** (**Open tests** is also in the ⋯ menu). The card has no section header.
+- **The language dropdown shows only when it's needed** (nothing chosen yet); otherwise **Change language…** is in the ⋯ menu and Submit's tooltip names the language.
+- **Folder mode is one line:** "Sends student.h · runs it with main.cpp · Change"; Change shows the two dropdowns.
+- **Other files for this problem** moved from a notice on the card to the ⋯ menu; **Rename file to match the problem** is in the menus only.
 - The view's title bar keeps only its own **⋯** (Clear cached data, How to use, Troubleshooting); Show last result, Refresh and Settings icons are gone from it (Refresh and Settings are in the panel's menu; **Grader: Show Last Result** is in the Command Palette).
 
 ### Testing

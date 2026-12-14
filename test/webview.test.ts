@@ -109,7 +109,7 @@ const withAttachment = (extra: Partial<ViewState> = {}): ViewState => ({
   ...extra,
 });
 const row = (doc: Document, i: number) => doc.querySelectorAll('#sec-problems .problem-row:not([hidden])')[i];
-const header = (doc: Document) => doc.querySelector('#sec-current .problem-field .field-label')!;
+const header = (doc: Document) => doc.querySelector('#sec-current .problem-field')!;
 /** An item of the open menu, by its full label. */
 const item = (doc: Document, label: string) => [...doc.querySelectorAll<HTMLButtonElement>('.context-menu .menu-item')].find((b) => b.getAttribute('aria-label') === label);
 
@@ -153,7 +153,11 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post(loggedIn);
     expect(doc.querySelector('img')).toBeNull(); // not interpreted as HTML
     expect(doc.body.textContent).toContain('<img src=x onerror=alert(1)>');
-    expect([...doc.querySelectorAll('#lang option')].map((o) => o.textContent)).toEqual(['C', 'C++']);
+    // A language is chosen: no dropdown (Change language… is in the ⋯ menu); none chosen yet: the dropdown asks.
+    expect(doc.querySelector('#lang')).toBeNull();
+    post({ ...loggedIn, languages: { ...loggedIn.languages, selectedId: null } });
+    expect([...doc.querySelectorAll('#lang option')].map((o) => o.textContent)).toEqual(['Choose language…', 'C', 'C++']);
+    post(loggedIn);
     const tiles = [...doc.querySelectorAll('.strip .tile')];
     expect(tiles.map((t) => t.getAttribute('data-tip'))).toEqual([
       'Test 1 of 4: Correct', 'Test 2 of 4: Correct', 'Test 3 of 4: Wrong Answer', 'Test 4 of 4: <b>Mystery</b>',
@@ -180,6 +184,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     // Linking is an explicit action in the row's right-click menu.
     menuPick(doc, row(doc, 1), 'Link to 00 11 intro.cpp');
     expect(sent.at(-1)).toEqual({ type: 'mapProblem', problemId: 1271 });
+    menuPick(doc, header(doc), 'Change language…');
     const sel = doc.querySelector<HTMLSelectElement>('#lang')!;
     sel.value = '1';
     sel.dispatchEvent(new dom.window.Event('change'));
@@ -306,16 +311,18 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const { doc, sent, post } = boot();
     post(loggedIn);
     const cur = doc.querySelector('#sec-current')!;
-    expect(cur.querySelector('.source-line.source-saved')!.textContent).toBe('Chosen by you');
-    expect(cur.querySelector('.combo .source-icon')).toBeNull(); // not inside the dropdown any more
-    // Layout A: only the statement stays an icon; the other actions are in the ⋯ menu and on right-click.
-    expect([...header(doc).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open statement']);
+    // Layout A: "<file> is for" over the picker; how it was linked is in the picker's tooltip.
+    expect(cur.querySelector('.is-for')!.textContent).toBe('00 11 intro.cpp is for');
+    expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('Chosen by you');
+    expect(cur.querySelector('.source-line')).toBeNull();
+    // No icons on the card: the actions are in the ⋯ menu and on right-click; Read problem is a button.
+    expect(header(doc).querySelectorAll('.icon-btn').length).toBe(0);
     expect([...cur.querySelectorAll('button')].some((b) => b.textContent === 'Change')).toBe(false); // removed: same as the dropdown
     expect(cur.querySelector('[aria-label^="More actions"]')).toBeNull(); // no "…" menu
     menuPick(doc, header(doc), 'Copy problem name');
     expect(sent.at(-1)).toEqual({ type: 'copyName', problemId: 1360 });
     // Right-click on the header: the problem's actions, then linking.
-    expect(rightClick(doc, header(doc))).toEqual(['Open statement', 'Copy problem name', 'Open on the grader website', 'Change problem…', 'Auto-detect the problem for this file again', 'Unlink this file']);
+    expect(rightClick(doc, header(doc))).toEqual(['Open statement', 'Copy problem name', 'Open on the grader website', 'Change problem…', 'Change language…', 'Auto-detect the problem for this file again', 'Unlink this file']);
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     expect(doc.querySelector('.context-menu')).toBeNull();
     doc.querySelector<HTMLButtonElement>('#sec-current .combo')!.click();
@@ -343,15 +350,16 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const { doc, sent, post } = boot();
     const sug = { id: 1271, name: '01_Expr_11', fullName: 'An Expression', score: score(null), hasFile: false, hasTestcase: true, hasAttachment: false, status: 'untried' as const, tags: [], lastSubmissionTime: null, lastOpened: null };
     post({ ...loggedIn, problem: { ...sug, source: 'suggested', sourceLabel: 'Suggested — click to confirm', unavailable: false }, matching: { suggestions: [sug], ambiguous: null, note: null } });
-    expect(doc.querySelector('#sec-current .source-line.source-suggested')!.textContent).toContain('Suggested');
-    expect(doc.querySelector('#sec-current')!.textContent).toContain('Suggested from the file name');
-    expect(doc.querySelector('#sec-current .source-line.source-suggested')!.textContent).toContain('Suggested from the file name·Use this');
-    const confirm = [...doc.querySelectorAll<HTMLButtonElement>('#sec-current button')].find((b) => b.textContent === 'Use this')!;
+    // A guess: "<file> looks like", a dashed picker, and Yes, that one / Choose another.
+    expect(doc.querySelector('#sec-current .is-for')!.textContent).toContain('looks like');
+    expect(doc.querySelector('#sec-current .combo.guess')).not.toBeNull();
+    const confirm = [...doc.querySelectorAll<HTMLButtonElement>('#sec-current button')].find((b) => b.textContent === 'Yes, that one')!;
+    expect([...doc.querySelectorAll<HTMLButtonElement>('#sec-current .guess-actions button')].map((b) => b.textContent)).toEqual(['Yes, that one', 'Choose another']);
     confirm.click();
     expect(sent.at(-1)).toEqual({ type: 'confirmProblem', problemId: 1271 });
     // Read-only features as for a link; write actions ask in the extension (one question, then confirmed).
     expect(doc.querySelector('#sec-current .score-card, #sec-current .score')).not.toBeNull();
-    expect(doc.querySelector('#sec-current [aria-label="Open statement"]')).not.toBeNull();
+    expect([...doc.querySelectorAll('#sec-current .loop .btn')].some((b) => b.textContent!.includes('Read problem'))).toBe(true);
     post({ ...loggedIn, problem: { ...sug, source: 'suggested', sourceLabel: 'Suggested — click to confirm', unavailable: false }, matching: { suggestions: [sug], ambiguous: null, note: null } });
     expect(doc.querySelectorAll('#sec-history .history-row').length).toBeGreaterThan(0); // history shown for the suggestion
     doc.querySelector<HTMLButtonElement>('#sec-current .combo')!.click();
@@ -373,7 +381,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const cur = doc.querySelector('#sec-current')!;
     const find = (t: string) => [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(t));
     const pill = () => cur.querySelector('.run-pill')!;
-    post({ ...loggedIn, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false, marks: [] } });
     expect(find('Load test cases')).toBeUndefined();
     expect(find('Load samples')).toBeUndefined();
     // No cases yet: still enabled, since it gets them first.
@@ -381,49 +389,57 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(find('Test my code')!.dataset.tip).toContain("gets the grader's test cases");
     find('Test my code')!.click();
     expect(sent.at(-1)).toEqual({ type: 'testMyCode' });
-    post({ ...loggedIn, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: true, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: true, testsOpen: false, marks: [] } });
     expect(find('Test my code')).toBeUndefined();
     expect(find('Getting test cases')!.disabled).toBe(true);
-    post({ ...loggedIn, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false } });
-    expect(pill().textContent).toBe('No cases');
-    find('Open tests')!.click();
+    // Layout A: no cases yet, no summary line; Read problem and Test my code side by side, Submit right under them.
+    post({ ...loggedIn, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false, marks: [] } });
+    expect(cur.querySelector('.run-pill')).toBeNull();
+    expect([...cur.querySelectorAll('.loop > .btn')].map((b) => b.textContent!.trim())).toEqual(['Read problem', 'Test my code']);
+    expect(cur.querySelector('.loop')!.nextElementSibling).toBe(doc.querySelector('#submit-btn'));
+    find('Read problem')!.click();
+    expect(sent.at(-1)).toEqual({ type: 'openStatement', problemId: 1360 });
+    // The summary line opens and closes the Test view.
+    post({ ...loggedIn, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } });
+    const line = () => cur.querySelector<HTMLButtonElement>('.tested-line')!;
+    expect(line().dataset.tip).toBe('Open the test cases beside the code');
+    expect(line().getAttribute('aria-expanded')).toBe('false');
+    line().click();
     expect(sent.at(-1)).toEqual({ type: 'openTests' });
-    post({ ...loggedIn, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: true } });
-    expect(find('Open tests')).toBeUndefined();
-    find('Close tests')!.click();
-    expect(sent.at(-1)).toEqual({ type: 'openTests' });
-    // The rows sit right above Submit.
-    expect(cur.querySelector('.run-rows')!.nextElementSibling).toBe(doc.querySelector('#submit-btn'));
+    post({ ...loggedIn, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: true, marks: [] } });
+    expect(line().dataset.tip).toBe('Close tests');
+    expect(line().getAttribute('aria-expanded')).toBe('true');
 
-    post({ ...loggedIn, runTests: { summary: { kind: 'running', done: 3, total: 6 }, running: true, preparing: false, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'running', done: 3, total: 6 }, running: true, preparing: false, testsOpen: false, marks: [] } });
     expect(find('Test my code')).toBeUndefined();
     expect(pill().textContent).toBe('Running 3/6…');
     expect(pill().classList.contains('busy')).toBe(true);
     find('Stop')!.click();
     expect(sent.at(-1)).toEqual({ type: 'stopTests' });
 
-    post({ ...loggedIn, runTests: { summary: { kind: 'done', passed: 3, total: 6 }, running: false, preparing: false, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'done', passed: 3, total: 6 }, running: false, preparing: false, testsOpen: false, marks: [] } });
     expect(pill().textContent).toBe('3 / 6 passed');
     expect(pill().classList.contains('bad')).toBe(true);
     find('Test my code')!.click();
     expect(sent.at(-1)).toEqual({ type: 'testMyCode' });
-    post({ ...loggedIn, runTests: { summary: { kind: 'done', passed: 6, total: 6 }, running: false, preparing: false, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'done', passed: 6, total: 6 }, running: false, preparing: false, testsOpen: false, marks: [] } });
     expect(pill().classList.contains('good')).toBe(true);
-    post({ ...loggedIn, runTests: { summary: { kind: 'compile-error' }, running: false, preparing: false, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'compile-error' }, running: false, preparing: false, testsOpen: false, marks: [] } });
     expect(pill().textContent).toBe('Compile error');
 
     // The code changed after the run: grey, a clock, and the tooltip says why.
-    post({ ...loggedIn, runTests: { summary: { kind: 'done', passed: 3, total: 6, edited: true }, running: false, preparing: false, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'done', passed: 3, total: 6, edited: true }, running: false, preparing: false, testsOpen: false, marks: [] } });
     expect(pill().textContent).toBe(' 3 / 6 passed');
     expect([...pill().classList]).toEqual(['pill', 'run-pill', 'quiet', 'edited']);
     expect(pill().querySelector('.codicon-history')).not.toBeNull();
     expect(pill().getAttribute('data-tip')).toBe('You changed the code after this run.');
     expect(pill().getAttribute('aria-label')).toBe('3 / 6 passed. You changed the code after this run.');
 
-    // Not linked to a problem: the same rows.
-    post({ ...loggedIn, problem: null, notLinked: true, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } });
+    // Not linked to a problem: Test my code alone (no Read problem), across the width.
+    post({ ...loggedIn, problem: null, notLinked: true, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } });
     expect(find('Test my code')!.disabled).toBe(false);
-    expect(find('Open tests')).toBeDefined();
+    expect(find('Read problem')).toBeUndefined();
+    expect(cur.querySelector('.loop')!.classList.contains('single')).toBe(true);
     expect(pill().textContent).toBe('Not run');
     // No file: none.
     post({ ...loggedIn, file: null, problem: null, runTests: null });
@@ -443,8 +459,8 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
       { ...loggedIn, testcases: { busy: true } },
       // Attachment + folder mode: download icon (also busy), folder toggle (also disabled), submit-file select.
       withAttachment({ folderMode: { on: false, disabledReason: 'This file is at the top of the workspace folder.' }, attachment: { busy: 1360 } }),
-      withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false } }),
-      withAttachment({ folder: { ...({ path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }), submitFile: null, submitWhy: null, runFile: null, runWhy: null }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } }),
+      withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false, marks: [] } }),
+      withAttachment({ folder: { ...({ path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }), submitFile: null, submitWhy: null, runFile: null, runWhy: null }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } }),
       {
         ...loggedIn,
         history: {
@@ -516,9 +532,13 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(off.dataset.tip).toContain('top of the workspace folder');
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // In folder mode.
-    post(withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } }));
+    post(withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } }));
     const cur = doc.querySelector('#sec-current')!;
-    expect(cur.querySelector('.source-line.source-folder')!.textContent).toBe('Folder linked by you: pkg/');
+    expect(cur.querySelector('.is-for')!.textContent).toBe('pkg/ is for');
+    expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('Folder linked by you: pkg/');
+    // One line says what is sent and run; Change shows the two dropdowns.
+    expect(cur.querySelector('.folder-line')!.textContent).toBe('Sends student.h · runs it with main.cpp' + 'Change');
+    [...cur.querySelectorAll<HTMLButtonElement>('.folder-line button')].find((b) => b.textContent === 'Change')!.click();
     expect(rightClick(doc, header(doc))).toEqual(expect.arrayContaining(['Link only this file', 'Unlink this folder']));
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // Submits / Runs: detected files first ("Automatic: …", why in the tooltip); picking one is remembered.
@@ -538,25 +558,25 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sent.at(-1)).toEqual({ type: 'setFolderRole', role: 'submit', file: '' }); // back to automatic
     // A saved choice: the first option still names what Automatic would pick (it read "Asked on the first submit").
     const chosen = { path: 'pkg/', matched: false, submitFile: 'vector.h', submitWhy: 'your choice', submitChosen: true, submitAuto: 'student.h' as string | null, runFile: 'main.cpp', runWhy: 'your choice', runChosen: true, runAuto: 'main.cpp', candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] };
-    post(withAttachment({ folder: chosen, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } }));
+    post(withAttachment({ folder: chosen, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } }));
     const picked = doc.querySelector<HTMLSelectElement>('#submit-file')!;
     expect([...picked.options].map((o) => o.textContent)).toEqual(['Automatic: student.h', 'main.cpp', 'student.h', 'vector.h']);
     expect(picked.selectedOptions[0].textContent).toBe('vector.h');
     expect(doc.querySelector<HTMLSelectElement>('#run-file')!.options[0].textContent).toBe('Automatic: main.cpp');
     // Nothing to detect: Automatic would ask on the first submit, and says so.
-    post(withAttachment({ folder: { ...chosen, submitAuto: null }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } }));
+    post(withAttachment({ folder: { ...chosen, submitAuto: null }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } }));
     expect(doc.querySelector<HTMLSelectElement>('#submit-file')!.options[0].textContent).toBe('Asked on the first submit');
     // Test my code, with or without test cases.
     [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Test my code'))!.click();
     expect(sent.at(-1)).toEqual({ type: 'testMyCode' });
-    post(withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false } }));
+    post(withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'no-cases' }, running: false, preparing: false, testsOpen: false, marks: [] } }));
     const run = [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Test my code'))!;
     expect(run.disabled).toBe(false);
     post({ ...withAttachment(), runTests: null });
     expect([...cur.querySelectorAll('button')].some((b) => b.textContent?.includes('Test my code'))).toBe(false); // no file: no button
     // Matched by the folder's name (no folder link): "Don't match this folder".
     post({ ...withAttachment(), problem: { ...withAttachment().problem!, source: 'folder', sourceLabel: 'Matched by folder name' } });
-    expect(cur.querySelector('.source-line.source-folder')!.textContent).toBe('Matched by folder name');
+    expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('Matched by folder name');
     expect(rightClick(doc, header(doc))).toContain("Don't match this folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // ...and its files are detected like a linked folder's (nothing saved until a choice): Submits / Runs shown,
     // the match line stays "Matched by folder name", the folder icon still offers to link it.
@@ -564,7 +584,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
       ...withAttachment({ folder: { path: 'pkg/', matched: true, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h'], runCandidates: ['main.cpp'] }, folderMode: { on: false, disabledReason: null } }),
       problem: { ...withAttachment().problem!, source: 'folder', sourceLabel: 'Matched by folder name' },
     });
-    expect(cur.querySelector('.source-line.source-folder')!.textContent).toBe('Matched by folder name');
+    expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('Matched by folder name');
     expect([...cur.querySelector<HTMLSelectElement>('#submit-file')!.options].map((o) => o.textContent)).toEqual(['Automatic: student.h', 'main.cpp', 'student.h']);
     expect(rightClick(doc, header(doc))).toContain("Don't match this folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     expect(rightClick(doc, header(doc))).toContain("Link the whole folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
@@ -647,7 +667,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.body.textContent).toContain('เข้าสู่ระบบ');
     expect(doc.body.textContent).toContain('จำรหัสผ่านไว้ในเครื่องนี้');
     out.post(loggedIn);
-    expect(doc.querySelector('#sec-current')!.textContent).toContain('คะแนนที่นับ');
+    expect(doc.querySelector('#sec-current')!.textContent).toContain('คะแนนของคุณ');
     // Grader content stays as it is.
     expect(doc.querySelector('#sec-current')!.textContent).toContain('00_Intro_11');
     // The same bundle in English.
@@ -656,14 +676,14 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(en.doc.body.textContent).toContain('Remember password on this computer');
   });
 
-  it('header: no repeated name, subtitle from full name; match line under the selector; score pill tooltip', () => {
+  it('header: no repeated name, subtitle from full name; how it was matched in the picker tooltip; score pill tooltip', () => {
     const { doc, post } = boot();
     post({ ...loggedIn, problem: { ...loggedIn.problem!, name: '104_68_1_exam2_P1', fullName: '104_68_1_exam2_P1: Scholarship', id: 1643 } });
     const combo = doc.querySelector('#sec-current .combo')!;
     expect(combo.textContent).toContain('104_68_1_exam2_P1 #1643');
     expect(combo.textContent).toContain('Scholarship');
     expect(combo.textContent!.match(/104_68_1_exam2_P1/g)).toHaveLength(1);
-    expect(doc.querySelector('#sec-current .combo + .source-line, #sec-current .source-line')!.textContent).toBe('Chosen by you');
+    expect(doc.querySelector<HTMLElement>('#sec-current .combo')!.dataset.tip).toContain('Chosen by you');
     const pill = doc.querySelector('#sec-problems .score-pill')!;
     expect(pill.getAttribute('data-tip')).toMatch(/^Counted score: 100 \/ 100/);
     expect(doc.querySelectorAll('#sec-problems .score-pill')[1].getAttribute('data-tip')).toBe('Not attempted yet');
@@ -888,7 +908,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post({ ...loggedIn, account: { ...loggedIn.account, username: '1234567890', fullName: 'สมชาย ใจดี' } });
     const acc = doc.querySelector<HTMLElement>('#sec-account .account-name')!;
     expect(acc.querySelector('strong')!.textContent).toBe('สมชาย ใจดี');
-    expect(acc.textContent).toContain(' · ');
+    expect(acc.querySelector('.account-host')!.textContent).toBe('cedt-grader.nattee.net');
     expect(acc.dataset.tip).toContain('1234567890');
   });
 
@@ -1039,12 +1059,12 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
 
   it('account: one line with no section header; the ⋯ menu holds Log out, the website, settings and help, in groups', () => {
     const { doc, sent, post } = boot();
-    post({ ...loggedIn, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } });
+    post({ ...loggedIn, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } });
     const more = doc.querySelector<HTMLButtonElement>('#sec-account .account [aria-haspopup="menu"]')!;
     expect(more.getAttribute('aria-label')).toBe('More actions');
     expect(more.dataset.tip).toBe('More actions');
     expect(doc.querySelectorAll('#sec-account .row').length).toBe(1);
-    expect(readFileSync(resolve(__dirname, '../webview/style.css'), 'utf8')).toMatch(/#sec-account > summary \{ display: none; \}/);
+    expect(readFileSync(resolve(__dirname, '../webview/style.css'), 'utf8')).toMatch(/#sec-account > summary, #sec-current > summary \{ display: none; \}/);
     const items = () => [...doc.querySelectorAll<HTMLElement>('.context-menu > *')].map((x) => (x.classList.contains('menu-sep') ? '—' : x.getAttribute('aria-label')));
     more.click();
     const all = items();
@@ -1378,14 +1398,16 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
 
   it('"Rename file to match the problem" only when the name does not match', () => {
     const { doc, sent, post } = boot();
-    post(loggedIn); // renameTo: null → hidden
-    expect(doc.querySelector('#sec-current')!.textContent).not.toContain('Rename file to match the problem');
+    post(loggedIn); // renameTo: null → not offered
+    expect(rightClick(doc, header(doc))).not.toContain('Rename file to match the problem');
+    doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     post({ ...loggedIn, file: { ...loggedIn.file!, name: 'sol.cpp', renameTo: '00_Intro_11.cpp' } });
-    const link = [...doc.querySelectorAll<HTMLButtonElement>('#sec-current button')].find((b) => b.textContent === 'Rename file to match the problem')!;
-    expect(link.dataset.tip).toBe('Rename sol.cpp to 00_Intro_11.cpp (you can edit the name first)');
-    link.click();
+    // Layout A: in the menus only (right-click and ⋯), with what it does in the tooltip.
+    expect(doc.querySelector('#sec-current')!.textContent).not.toContain('Rename file to match the problem');
+    rightClick(doc, header(doc));
+    expect(item(doc, 'Rename file to match the problem')!.dataset.tip).toBe('Rename sol.cpp to 00_Intro_11.cpp (you can edit the name first)');
+    item(doc, 'Rename file to match the problem')!.click();
     expect(sent.at(-1)).toEqual({ type: 'renameFileToProblem' });
-    expect(rightClick(doc, header(doc))).toContain('Rename file to match the problem');
   });
 
   it('inline prompt (no modal): text, detail and plain buttons answer by id', () => {
@@ -1436,14 +1458,50 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sec.querySelector('.codicon-debug-restart')).toBeNull();
   });
 
-  it('explicitly unlinked file: "Not linked to a problem" with Choose problem / Auto-detect', () => {
+  it('layout A: the score block: a big number, "Your score", the tries and the penalty; the counted submission\'s strip; a rule in the score\'s colour', () => {
+    const { doc, post } = boot();
+    post(loggedIn);
+    const block = doc.querySelector('#sec-current .score-block')!;
+    expect(block.classList.contains('score-partial')).toBe(true);
+    expect(block.querySelector('.score')!.textContent).toBe('70 / 100');
+    expect(block.querySelector('.score small')!.textContent).toBe(' / 100');
+    expect(block.querySelector('.score-under')!.textContent).toBe('Your score3 tries-10 AI assist');
+    expect(block.querySelector<HTMLElement>('.score')!.dataset.tip).toContain('Best 70 · Latest 40');
+    // The strip is the counted submission's (history marks it), one tile per test, with a label for screen readers.
+    const strip = block.querySelector<HTMLElement>('.card-strip')!;
+    const counted = loggedIn.history.items.find((h) => h.counted)!;
+    expect(strip.querySelectorAll('.tile')).toHaveLength(counted.verdicts.length);
+    expect(strip.getAttribute('aria-label')).toMatch(/^The counted submission passed \d+ of \d+ tests$/);
+  });
+
+  it('layout A: "On your computer" with one bar per case, above Read problem / Test my code; a click opens the Test view', () => {
+    const { doc, sent, post } = boot();
+    post({ ...loggedIn, runTests: { summary: { kind: 'done', passed: 2, total: 3 }, running: false, preparing: false, testsOpen: false, marks: ['correct', 'wrong', 'correct'] } });
+    const line = doc.querySelector<HTMLButtonElement>('#sec-current .tested-line')!;
+    expect(line.textContent).toBe('On your computer2 / 3 passed');
+    expect([...line.querySelectorAll('.bars i')].map((i) => i.className)).toEqual(['v-correct', 'v-wrong', 'v-correct']);
+    expect(line.nextElementSibling!.classList.contains('loop')).toBe(true);
+    line.click();
+    expect(sent.at(-1)).toEqual({ type: 'openTests' });
+  });
+
+  it('other files for this problem: no notice on the card; the ⋯ menu opens the list', () => {
+    const { doc, post } = boot();
+    const files = [{ path: 'a/sol.cpp', current: true, how: 'chosen' as const }, { path: 'b/sol_v2.cpp', current: false, how: 'chosen' as const }];
+    post({ ...loggedIn, linkedFiles: files, linkedNotice: null });
+    expect(doc.querySelector('#sec-current .notice.linked')).toBeNull();
+    menuPick(doc, header(doc), 'Other file for this problem');
+    expect(doc.querySelector('#sec-current .notice.linked')).not.toBeNull();
+  });
+
+  it('a file with no problem: "Which problem is <file> for?", the picker and Find it for me', () => {
     const { doc, sent, post } = boot();
     post({ ...loggedIn, problem: null, notLinked: true });
     const cur = doc.querySelector('#sec-current')!;
-    expect(cur.textContent).toContain('Not linked to a problem');
-    [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Auto-detect')!.click();
+    expect(cur.querySelector('.is-for')!.textContent).toBe('Which problem is 00 11 intro.cpp for?');
+    [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Find it for me')!.click();
     expect(sent.at(-1)).toEqual({ type: 'autoDetect' });
-    [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Choose problem')!.click();
+    cur.querySelector<HTMLButtonElement>('.combo')!.click();
     expect(doc.activeElement).toBe(doc.querySelector('.picker-search'));
   });
 

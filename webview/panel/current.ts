@@ -8,7 +8,8 @@ import { matches } from '../filters';
 import type { ScoreView, ViewState } from '../../src/shared/messages';
 import { fillPrompt, promptNearSubmit } from './bars';
 import { problemRow } from './problems';
-import { type MenuEntry, button, fmt, hooks, iconButton, outOf, scoreClass, section, send, state, titleParts, ui, withContextMenu } from './shared';
+import { verdictTile } from './verdicts';
+import { type MenuEntry, button, fmt, hooks, outOf, scoreClass, section, send, state, titleParts, ui, withContextMenu } from './shared';
 
 export const pickerSearch = el('input', { type: 'search', class: 'picker-search', placeholder: W.searchPlaceholder, 'aria-label': W.searchProblems, spellcheck: 'false' });
 export const pickerList = el('div', { class: 'picker-list', role: 'listbox' });
@@ -56,69 +57,159 @@ export function renderPickerList(s: ViewState): void {
   }
 }
 
-export function scoreCard(sc: ScoreView): HTMLElement {
-  const card = el('div', { class: 'score-card' },
-    el('div', { class: 'row score-row' },
-      el('span', { class: 'muted small', title: sc.source === 'problem-list' ? `${W.countedScore} · ${W.penaltiesFromListTip}` : undefined }, W.countedScore),
-      el('span', { class: 'grow' }),
-      sc.source === 'problem-list' ? el('span', { class: 'muted small', title: W.penaltiesFromListTip }, W.fromProblemList) : null,
-    ),
-    (() => {
-      const t = scoreText(sc.counted, sc.rawSum);
-      return el('div', { class: `score ${scoreClass(sc.counted, sc.rawSum, outOf(sc))}`, title: (sc.counted === null ? W.notAttemptedYet : t.tip) ?? undefined }, sc.counted === null ? fmt(null) : t.text);
-    })(),
-    el('div', { class: 'score-facts small' },
-      el('span', {}, W.best, ' ', el('strong', {}, fmt(sc.best))),
-      el('span', {}, W.latest, ' ', el('strong', {}, fmt(sc.latest))),
-      el('span', {}, W.attempts, ' ', el('strong', {}, String(sc.attempts))),
+/**
+ * The score block: the counted score as one big number (the editor's font), "Your score" and the tries under it,
+ * and the counted submission's verdicts as a strip, all beside a thin rule in the score's colour. Best, latest and
+ * where penalties came from are in the number's tooltip.
+ */
+export function scoreBlock(s: ViewState, sc: ScoreView): HTMLElement {
+  const t = scoreText(sc.counted, sc.rawSum);
+  const cls = scoreClass(sc.counted, sc.rawSum, outOf(sc));
+  const tip = sc.counted === null
+    ? W.notAttemptedYet
+    : [
+        t.tip ?? W.scorePillTip(fmt(sc.counted), outOf(sc) !== null ? fmt(outOf(sc)) : null, sc.penaltyLabel, sc.attempts),
+        `${W.best} ${fmt(sc.best)} · ${W.latest} ${fmt(sc.latest)}`,
+        sc.rawSum ? W.rawSumScoring : null,
+        sc.source === 'problem-list' ? W.penaltiesFromListTip : null,
+      ].filter(Boolean).join('\n');
+  // "71 / 100": the "/ 100" smaller; a raw-sum score is one number.
+  const [main, rest] = sc.counted === null ? [fmt(null), ''] : t.text.split(/(?= \/ )/);
+  const counted = s.history.items.find((h) => h.counted && !h.compileError && h.verdicts.length);
+  const block = el('div', { class: `score-block ${cls}` },
+    el('div', { class: `score ${cls}`, title: tip }, main, rest ? el('small', {}, rest) : null),
+    el('div', { class: 'score-under small muted' },
+      el('span', {}, W.yourScore),
+      el('span', {}, W.tries(sc.attempts)),
       sc.penaltyLabel ? el('span', { class: 'penalty' }, sc.penaltyLabel) : null,
-      sc.rawSum ? el('span', { class: 'muted' }, W.rawSumScoring) : null,
     ),
+    counted ? cardStrip(counted.verdicts) : null,
   );
+  const box = el('div', { class: 'score-box' }, block);
   if (sc.latestBelowCounted && sc.latest !== null && sc.counted !== null) {
-    card.append(el('p', { class: 'hint' }, icon('info'), ' ', W.latestBelowBest(fmt(sc.latest), fmt(sc.counted))));
+    box.append(el('p', { class: 'hint' }, icon('info'), ' ', W.latestBelowBest(fmt(sc.latest), fmt(sc.counted))));
   }
-  return card;
+  return box;
 }
 
-/** Test my code with its summary, then Open tests: for any open file, linked to a problem or not. */
-export function runRows(r: NonNullable<ViewState['runTests']>): HTMLElement {
-  return el('div', { class: 'run-rows' },
-    el('div', { class: 'row' },
+/** The counted submission's tests across the width (up to 12 stretch; more wrap at the tile size). */
+function cardStrip(verdicts: ScoreStripVerdict[]): HTMLElement {
+  const strip = el('div', { class: `card-strip${verdicts.length > 12 ? ' many' : ''}`, role: 'img', 'aria-label': W.countedTests(verdicts.filter((v) => v.ok).length, verdicts.length) },
+    ...verdicts.map((v) => verdictTile(v)));
+  strip.style.setProperty('--n', String(Math.min(verdicts.length, 12)));
+  return strip;
+}
+type ScoreStripVerdict = ViewState['history']['items'][number]['verdicts'][number];
+
+/** "On your computer · 4 / 4 passed" and one bar per case; a click opens or closes the Test view. */
+function localTests(r: NonNullable<ViewState['runTests']>): HTMLElement {
+  return el('button', { class: 'tested-line', type: 'button', title: r.testsOpen ? W.closeTests : W.openTestsTip, 'aria-expanded': String(r.testsOpen), onclick: () => send({ type: 'openTests' }) },
+    el('span', { class: 'tested-head small' }, el('span', { class: 'muted' }, W.onYourComputer), pillElement(r.summary)),
+    r.marks.length ? el('span', { class: 'bars', 'aria-hidden': 'true' }, ...r.marks.map((m) => el('i', { class: `v-${m}` }))) : null,
+  );
+}
+
+/**
+ * Read problem / Test my code side by side, the test summary under them (a click opens or closes the Test view),
+ * then Submit across the width (added by the caller).
+ */
+export function loopButtons(s: ViewState): HTMLElement {
+  const p = s.problem;
+  const r = s.runTests;
+  const grid = el('div', { class: 'loop' });
+  if (p) grid.append(button([icon('file-pdf'), ` ${W.readProblem}`], () => send({ type: 'openStatement', problemId: p.id }), { title: W.openStatement }));
+  if (r) {
+    grid.append(
       r.running
         ? button([icon('debug-stop'), ` ${W.stopTests}`], () => send({ type: 'stopTests' }), { title: W.stopTestsTip })
         : r.preparing
           ? button([icon('loading', 'codicon-modifier-spin'), ` ${W.gettingCases}`], () => undefined, { disabled: true, title: W.gettingCases })
           : button([icon('play', 'run-icon'), ` ${W.testMyCode}`], () => send({ type: 'testMyCode' }), { title: W.testMyCodeTip }),
-      pillElement(r.summary),
+    );
+  }
+  grid.classList.toggle('single', grid.querySelectorAll(':scope > .btn').length === 1);
+  return grid;
+}
+
+/** The language: a dropdown only when it is needed (nothing chosen yet, or opened from the ⋯ menu). */
+export let languageOpen = false;
+export const setLanguageOpen = (v: boolean) => { languageOpen = v; };
+export function languageNeeded(s: ViewState): boolean {
+  const L = s.languages;
+  return !!s.problem && !L.loading && L.items.length > 1 && (L.selectedId === null || languageOpen);
+}
+function languagePicker(s: ViewState): HTMLElement {
+  const L = s.languages;
+  const select = el('select', {
+    id: 'lang',
+    title: W.languageTip,
+    onchange: (e: Event) => {
+      languageOpen = false;
+      send({ type: 'selectLanguage', languageId: Number((e.target as HTMLSelectElement).value) });
+    },
+  });
+  if (L.selectedId === null) select.append(el('option', { value: '', selected: true, disabled: true }, W.chooseLanguage));
+  for (const l of L.items) select.append(el('option', { value: l.id, selected: l.id === L.selectedId }, l.name));
+  return el('div', { class: 'field' }, el('label', { class: 'field-label', for: 'lang' }, W.language), select);
+}
+
+/** Folder mode on one line: "Sends student.h · runs it with main.cpp · Change"; Change shows the two dropdowns. */
+export let rolesOpen = false;
+function folderRoles(F: NonNullable<ViewState['folder']>): HTMLElement {
+  const sends = F.submitFile ?? W.submitFileAsk;
+  const box = el('div', { class: 'folder-roles' },
+    el('div', { class: 'row small folder-line' },
+      icon('folder'),
+      el('span', { class: 'grow' }, F.runFile ? W.sendsRunsWith(sends, F.runFile) : W.sends(sends)),
+      el('button', { class: 'link small', type: 'button', 'aria-expanded': String(rolesOpen), title: W.submitFileTip, onclick: () => { rolesOpen = !rolesOpen; hooks.forceRender(); } }, rolesOpen ? W.hide : W.change),
     ),
-    button([icon('beaker'), ` ${r.testsOpen ? W.closeTests : W.openTests}`], () => send({ type: 'openTests' }), { title: r.testsOpen ? W.closeTests : W.openTestsTip }),
   );
+  if (rolesOpen) {
+    box.append(
+      rolePicker('submit-file', W.submits, 'submit', F.submitFile, F.submitChosen, F.submitAuto, F.submitWhy, F.candidates, W.submitFileAsk, W.submitFileTip),
+      rolePicker('run-file', W.runs, 'run', F.runFile, F.runChosen, F.runAuto, F.runWhy, F.runCandidates, W.runFileAsk, W.runFileTip),
+      el('p', { class: 'small muted' }, W.submitFileTip),
+    );
+  }
+  return box;
+}
+
+/** The picker's tooltip: how to change it, and how this file got its problem (the line that said so is gone). */
+function comboTip(s: ViewState): string {
+  const p = s.problem;
+  if (!p) return W.chooseProblem;
+  const how = s.folder && !s.folder.matched ? W.folderLinked(s.folder.path) : (SOURCE_TEXT[p.source] ?? p.source);
+  return `${W.changeProblemTip(p.name, p.id)}\n${how}`;
 }
 
 export function renderCurrent(s: ViewState): void {
   const b = sCurrent.body;
+  sCurrent.details.open = true; // layout A: the card has no header to fold it with
   b.replaceChildren();
   if (!s.file) {
     b.append(el('p', { class: 'muted' }, icon('file'), ' ', W.openFileToSubmit));
     return;
   }
-  b.append(
-    el('div', { class: 'row file', title: s.file.path },
-      icon(s.file.supported ? 'file-code' : 'file'),
-      el('span', { class: 'grow ellipsis' }, s.file.name),
-      el('span', { class: 'muted small' }, s.file.languageGuess ?? W.unknownType),
-    ),
-  );
-
   const p = s.problem;
+  const guess = p?.source === 'suggested';
+  const linkedFolder = s.folder && !s.folder.matched ? s.folder.path : null;
+  const what = linkedFolder ?? s.file.name;
+  const fileTip = `${s.file.path} · ${s.file.languageGuess ?? W.unknownType}`;
+  // "<file> is for", "<file> looks like", or "Which problem is <file> for?"
+  const head = !p
+    ? el('div', { class: 'is-for', title: fileTip }, W.whichProblemFor(what))
+    : el('div', { class: 'is-for ellipsis', title: fileTip },
+        el('strong', { class: 'code' }, what), ' ',
+        el('span', { class: 'muted' }, guess ? W.looksLike : W.isFor),
+      );
+
   const combo = el(
     'button',
     {
-      class: 'combo',
+      class: `combo${guess ? ' guess' : ''}`,
       type: 'button',
       'aria-expanded': String(pickerOpen),
-      title: p ? W.changeProblemTip(p.name, p.id) : W.chooseProblem,
+      title: comboTip(s),
       onclick: () => (pickerOpen ? closePicker() : openPicker()),
     },
     p
@@ -131,29 +222,16 @@ export function renderCurrent(s: ViewState): void {
   );
   b.append(
     withContextMenu(el('div', { class: 'field problem-field' },
-      el('div', { class: 'field-label' }, W.problem,
-        el('span', { class: 'grow' }),
-        // The statement stays one click away; every other action is in the ⋯ menu (account line) and on right-click.
-        p ? iconButton('file-pdf', W.openStatement, () => send({ type: 'openStatement', problemId: p.id })) : null,
-      ),
+      head,
       combo,
       pickerOpen ? (renderPickerList(s), pickerBox) : null,
-      p ? (s.folder && !s.folder.matched ? folderLine(s.folder) : sourceLine(p.source, p.id, p.name)) : null,
-      p && s.file?.renameTo
-        ? el('div', { class: 'row source-line small muted' },
-            icon('edit'),
-            el('button', { class: 'link small', type: 'button', title: W.renameToProblemTip(s.file.name, s.file.renameTo), onclick: () => send({ type: 'renameFileToProblem' }) }, W.renameToProblem),
+      guess
+        ? el('div', { class: 'row gap guess-actions' },
+            button(W.yesThatOne, () => send({ type: 'confirmProblem', problemId: p!.id }), { kind: 'primary', title: W.useThisTip(p!.name, p!.id) }),
+            button(W.chooseAnother, () => openPicker()),
           )
         : null,
-      !p && s.notLinked
-        ? el('div', { class: 'notice' },
-            el('div', { class: 'row' }, icon('debug-disconnect'), el('span', { class: 'grow' }, W.notLinkedToAProblem)),
-            el('div', { class: 'row gap' },
-              button(W.chooseProblem, () => openPicker(), { kind: 'primary', title: W.chooseProblemTip }),
-              button(W.autoDetect, () => send({ type: 'autoDetect' }), { title: W.autoDetectAgainTip }),
-            ),
-          )
-        : null,
+      !p ? el('div', { class: 'row gap' }, button([icon('sparkle'), ` ${W.findItForMe}`], () => send({ type: 'autoDetect' }), { title: W.autoDetectAgainTip })) : null,
       p?.unavailable
         ? el('div', { class: 'notice warn', role: 'alert' },
             el('div', { class: 'row' }, icon('warning'), el('span', { class: 'grow' }, W.problemUnavailableMsg)),
@@ -164,32 +242,14 @@ export function renderCurrent(s: ViewState): void {
           )
         : null,
       s.matching.note ? el('p', { class: 'hint' }, icon('info'), ' ', s.matching.note) : null,
-      s.linkedFiles.length > 1 ? linkedFilesNotice(s) : null,
+      s.linkedFiles.length > 1 && (s.linkedNotice || linkedOpen) ? linkedFilesNotice(s) : null,
     ), () => headerMenuItems(p)),
   );
 
   if (p) {
-    b.append(scoreCard(p.score));
-    const L = s.languages;
-    const select = el('select', {
-      id: 'lang',
-      disabled: L.loading || L.items.length <= 1,
-      title: L.loading ? W.loadingLanguages : L.items.length <= 1 ? W.oneLanguageOnly : W.languageTip,
-      onchange: (e: Event) => send({ type: 'selectLanguage', languageId: Number((e.target as HTMLSelectElement).value) }),
-    });
-    if (L.items.length === 0) select.append(el('option', {}, L.loading ? W.loading : '—'));
-    if (L.selectedId === null && L.items.length) select.append(el('option', { value: '', selected: true, disabled: true }, W.chooseLanguage));
-    for (const l of L.items) select.append(el('option', { value: l.id, selected: l.id === L.selectedId }, l.name));
-    b.append(el('div', { class: 'field' }, el('label', { class: 'field-label', for: 'lang' }, W.language), select));
-    // Folder mode: which file Submit sends (the grader takes one file) and which program the tests run.
-    if (s.folder) {
-      const F = s.folder;
-      b.append(
-        rolePicker('submit-file', W.submits, 'submit', F.submitFile, F.submitChosen, F.submitAuto, F.submitWhy, F.candidates, W.submitFileAsk, W.submitFileTip),
-        rolePicker('run-file', W.runs, 'run', F.runFile, F.runChosen, F.runAuto, F.runWhy, F.runCandidates, W.runFileAsk, W.runFileTip),
-        el('p', { class: 'small muted' }, W.submitFileTip),
-      );
-    }
+    if (s.folder) b.append(folderRoles(s.folder));
+    b.append(scoreBlock(s, p.score));
+    if (languageNeeded(s)) b.append(languagePicker(s));
   }
 
   const mm = p ? s.languages.mismatch : null;
@@ -206,6 +266,10 @@ export function renderCurrent(s: ViewState): void {
     );
   }
 
+  if (s.runTests && s.runTests.summary.kind !== 'no-cases') b.append(localTests(s.runTests));
+  b.append(loopButtons(s));
+
+  // A question about submitting sits right above Submit (layout A: under Read problem / Test my code).
   if (promptNearSubmit(s) && s.prompt) {
     const box = el('div', { id: 'submit-prompt', role: 'status' });
     fillPrompt(box, s.prompt);
@@ -213,11 +277,10 @@ export function renderCurrent(s: ViewState): void {
     sCurrent.details.open = true;
   }
 
-  if (s.runTests) b.append(runRows(s.runTests));
-
   const sub = s.submit;
+  const lang = s.languages.items.find((l) => l.id === s.languages.selectedId)?.name ?? null;
   b.append(
-    el('button', { class: 'btn big', type: 'button', id: 'submit-btn', disabled: !sub.enabled, title: sub.reason ?? undefined, onclick: () => send({ type: 'submit' }), 'aria-describedby': sub.reason ? 'submit-reason' : undefined },
+    el('button', { class: 'btn big', type: 'button', id: 'submit-btn', disabled: !sub.enabled, title: sub.reason ?? (lang ? W.submitAs(lang) : undefined), onclick: () => send({ type: 'submit' }), 'aria-describedby': sub.reason ? 'submit-reason' : undefined },
       sub.busy ? icon('loading', 'codicon-modifier-spin') : icon('cloud-upload'),
       ` ${sub.busy ? W.grading : sub.label}`,
     ),
@@ -242,6 +305,8 @@ export function headerMenuItems(p: ViewState['problem']): MenuEntry[] {
       : []),
     'sep',
     ...(state?.file ? [{ icon: 'list-selection', label: p ? W.changeProblemEllipsis : W.chooseProblemEllipsis, onclick: () => openPicker() }] : []),
+    ...(p && state && state.languages.items.length > 1 ? [{ icon: 'code', label: W.changeLanguageEllipsis, onclick: () => { languageOpen = true; hooks.forceRender(); } }] : []),
+    ...(state && state.linkedFiles.length > 1 ? [{ icon: 'files', label: W.otherFilesForProblem(state.linkedFiles.length - 1), onclick: () => { linkedOpen = true; hooks.forceRender(); } }] : []),
     ...(state?.folderMode
       ? [{
           icon: state.folderMode.on ? 'file' : 'folder',
@@ -315,21 +380,7 @@ export function linkedFilesNotice(s: ViewState): HTMLElement {
   return box;
 }
 
-export const SOURCE_ICON: Record<string, string> = { saved: 'pinned', filename: 'file', folder: 'folder', suggested: 'lightbulb' };
 export const SOURCE_TEXT: Record<string, string> = W_SOURCE;
-
-/** "How matched" line under the problem selector (text, not icon-only). Only "Suggested" stands out, with Confirm. */
-export function sourceLine(source: string, problemId: number, name: string): HTMLElement {
-  if (source === 'suggested') {
-    return el('div', { class: 'row source-line source-suggested small muted' },
-      icon('lightbulb'),
-      el('span', {}, W.suggestedFromFileName),
-      el('span', {}, '·'),
-      el('button', { class: 'link small', type: 'button', title: W.useThisTip(name, problemId), onclick: () => send({ type: 'confirmProblem', problemId }) }, W.useThis),
-    );
-  }
-  return el('div', { class: `row source-line source-${source} small muted` }, icon(SOURCE_ICON[source] ?? 'info'), el('span', {}, SOURCE_TEXT[source] ?? source));
-}
 
 /**
  * Folder mode: one role's dropdown ("Submits" / "Runs"). The first option is
@@ -350,7 +401,3 @@ export function rolePicker(id: string, label: string, role: 'submit' | 'run', fi
   return el('div', { class: 'field' }, el('label', { class: 'field-label', for: id }, label), pick);
 }
 
-/** Folder mode: "Folder linked by you: pkg/" (instead of the match line). */
-export function folderLine(f: NonNullable<ViewState['folder']>): HTMLElement {
-  return el('div', { class: 'row source-line source-folder small muted' }, icon('folder'), el('span', { class: 'ellipsis', title: f.path }, W.folderLinked(f.path)));
-}

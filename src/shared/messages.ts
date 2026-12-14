@@ -122,6 +122,9 @@ export interface TrophiesView {
   topics: { name: string; solved: number; total: number }[];
 }
 
+/** One local test case, in list order, as the verdict tiles name it (`waiting`: not run, or running). */
+export type CaseMark = 'correct' | 'wrong' | 'time_limit' | 'memory_limit' | 'crash' | 'waiting';
+
 export interface HistoryEntry {
   submissionId: number;
   number: number | null;
@@ -226,7 +229,7 @@ export interface ViewState {
   } | null;
   /** The Run tests row and Open tests (null: no file open); `disabledReason` while there is nothing to run. */
   /** Test my code with the run's summary; `preparing`: getting the cases before the run. */
-  runTests: { summary: RunSummary; running: boolean; preparing: boolean; testsOpen: boolean } | null;
+  runTests: { summary: RunSummary; running: boolean; preparing: boolean; testsOpen: boolean; marks: CaseMark[] } | null;
   /** "Link the whole folder" / "Link only this file" (null: no problem or file); `disabledReason` when it can't be switched on. */
   folderMode: { on: boolean; disabledReason: string | null } | null;
   /** Attachment download in progress (problem id). */
