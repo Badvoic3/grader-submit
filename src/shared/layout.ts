@@ -13,8 +13,7 @@ export function normalizeSections(raw: unknown): SectionId[] {
   return out.length ? out : [...SECTION_IDS];
 }
 
-/** What the panel shows now: Account always comes back (first) while logged out, since it holds the login form. */
-export function visibleSections(sections: readonly SectionId[], loggedIn: boolean): SectionId[] {
-  const list = normalizeSections(sections);
-  return loggedIn || list.includes('account') ? list : ['account', ...list];
+/** What the panel shows: Account always, first (it holds the login form, and logged in, the ⋯ menu). */
+export function visibleSections(sections: readonly SectionId[]): SectionId[] {
+  return ['account', ...normalizeSections(sections).filter((id) => id !== 'account')];
 }

@@ -8,7 +8,7 @@ import { matches } from '../filters';
 import type { ScoreView, ViewState } from '../../src/shared/messages';
 import { fillPrompt, promptNearSubmit } from './bars';
 import { problemRow } from './problems';
-import { MenuItem, button, fmt, hooks, iconButton, outOf, scoreClass, section, send, state, titleParts, ui, withContextMenu } from './shared';
+import { type MenuEntry, button, fmt, hooks, iconButton, outOf, scoreClass, section, send, state, titleParts, ui, withContextMenu } from './shared';
 
 export const pickerSearch = el('input', { type: 'search', class: 'picker-search', placeholder: W.searchPlaceholder, 'aria-label': W.searchProblems, spellcheck: 'false' });
 export const pickerList = el('div', { class: 'picker-list', role: 'listbox' });
@@ -133,21 +133,8 @@ export function renderCurrent(s: ViewState): void {
     withContextMenu(el('div', { class: 'field problem-field' },
       el('div', { class: 'field-label' }, W.problem,
         el('span', { class: 'grow' }),
-        // All actions visible (as before the "…" menu); right-click offers the same.
+        // The statement stays one click away; every other action is in the ⋯ menu (account line) and on right-click.
         p ? iconButton('file-pdf', W.openStatement, () => send({ type: 'openStatement', problemId: p.id })) : null,
-        p ? iconButton('copy', W.copyProblemName, () => send({ type: 'copyName', problemId: p.id })) : null,
-        p ? iconButton('globe', W.openOnTheGraderWebsite, () => send({ type: 'openProblemInBrowser', problemId: p.id })) : null,
-        // The website's "File": a template file or a zip package (only problems that have one).
-        p?.hasAttachment
-          ? iconButton('cloud-download', W.downloadAttachment, () => send({ type: 'downloadAttachment', problemId: p.id }), { disabledReason: s.attachment.busy === p.id ? W.downloading : null })
-          : null,
-        // Also with no problem yet: the picker opens and the folder is linked to the choice.
-        s.folderMode
-          ? iconButton(s.folderMode.on ? 'file' : 'folder', s.folderMode.on ? W.linkOnlyFile : W.linkFolder, () => send({ type: 'toggleFolderMode' }), { disabledReason: s.folderMode.disabledReason })
-          : null,
-        iconButton('sparkle', W.autoDetectTip, () => send({ type: 'autoDetect' })),
-        // Every state: a chosen link is unlinked; a name match or a suggestion becomes "not linked".
-        p ? iconButton('close', unlinkLabel(p, s, true), () => send({ type: 'unmapProblem' })) : null,
       ),
       combo,
       pickerOpen ? (renderPickerList(s), pickerBox) : null,
@@ -240,8 +227,8 @@ export function renderCurrent(s: ViewState): void {
   if (sub.reason && !mm) b.append(el('p', { class: 'hint', id: 'submit-reason' }, icon('info'), ' ', sub.reason));
 }
 
-/** Right-click on the problem header: the same actions as its icons. */
-export function headerMenuItems(p: ViewState['problem']): MenuItem[] {
+/** The problem's actions: the right-click menu on the problem field, and the top of the panel's ⋯ menu. */
+export function headerMenuItems(p: ViewState['problem']): MenuEntry[] {
   return [
     ...(p
       ? [
@@ -253,6 +240,8 @@ export function headerMenuItems(p: ViewState['problem']): MenuItem[] {
     ...(p?.hasAttachment
       ? [{ icon: 'cloud-download', label: W.downloadAttachment, onclick: () => send({ type: 'downloadAttachment', problemId: p.id }), disabledReason: state?.attachment.busy === p.id ? W.downloading : null }]
       : []),
+    'sep',
+    ...(state?.file ? [{ icon: 'list-selection', label: p ? W.changeProblemEllipsis : W.chooseProblemEllipsis, onclick: () => openPicker() }] : []),
     ...(state?.folderMode
       ? [{
           icon: state.folderMode.on ? 'file' : 'folder',
@@ -265,17 +254,17 @@ export function headerMenuItems(p: ViewState['problem']): MenuItem[] {
     { icon: 'sparkle', label: W.autoDetectTip, onclick: () => send({ type: 'autoDetect' }) },
     ...(p && state?.file?.renameTo ? [{ icon: 'edit', label: W.renameToProblem, tip: W.renameToProblemTip(state.file.name, state.file.renameTo), onclick: () => send({ type: 'renameFileToProblem' }) }] : []),
     ...(p && state
-      ? [{ icon: 'close', label: unlinkLabel(p, state, false), tip: W.autoDetectWontRelink, onclick: () => send({ type: 'unmapProblem' }) }]
+      ? [{ icon: 'close', label: unlinkLabel(p, state), tip: W.autoDetectWontRelink, onclick: () => send({ type: 'unmapProblem' }) }]
       : []),
   ];
 }
 
-/** ✕: "Unlink this file / folder" for a link, "Don't match this file / folder" for a match. */
-export function unlinkLabel(p: NonNullable<ViewState['problem']>, s: ViewState, long: boolean): string {
-  if (s.folder && !s.folder.matched) return long ? W.unlinkThisFolderTip : W.unlinkThisFolder;
-  if (p.source === 'folder') return long ? W.dontMatchThisFolderTip : W.dontMatchThisFolder;
-  if (p.source === 'saved') return long ? W.unlinkThisFileTip : W.unlinkThisFile;
-  return long ? W.dontMatchThisFileTip : W.dontMatchThisFile;
+/** The menu's last problem item: "Unlink this file / folder" for a link, "Don't match this file / folder" for a match. */
+export function unlinkLabel(p: NonNullable<ViewState['problem']>, s: ViewState): string {
+  if (s.folder && !s.folder.matched) return W.unlinkThisFolder;
+  if (p.source === 'folder') return W.dontMatchThisFolder;
+  if (p.source === 'saved') return W.unlinkThisFile;
+  return W.dontMatchThisFile;
 }
 
 export let linkedOpen = false;

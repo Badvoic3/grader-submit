@@ -63,7 +63,7 @@ function applyLayout(s: ViewState): void {
     lastKeys.delete('problems');
   }
   // Trophies only while the fun extras are on.
-  const order = visibleSections(s.layout?.sections ?? [], s.account.status === 'logged-in').filter((id) => id !== 'trophies' || !!s.trophies);
+  const order = visibleSections(s.layout?.sections ?? []).filter((id) => id !== 'trophies' || !!s.trophies);
   const key = order.join(',');
   if (key === sectionOrderKey) return;
   sectionOrderKey = key;

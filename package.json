@@ -306,21 +306,6 @@
     "menus": {
       "view/title": [
         {
-          "command": "cedtGrader.showLastResult",
-          "when": "view == cedtGrader.panel",
-          "group": "navigation@1"
-        },
-        {
-          "command": "cedtGrader.refreshProblems",
-          "when": "view == cedtGrader.panel",
-          "group": "navigation@2"
-        },
-        {
-          "command": "cedtGrader.openSettings",
-          "when": "view == cedtGrader.panel",
-          "group": "navigation@3"
-        },
-        {
           "command": "cedtGrader.clearCache",
           "when": "view == cedtGrader.panel",
           "group": "9_data@1"

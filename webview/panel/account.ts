@@ -4,7 +4,8 @@ import { W } from '../../src/shared/strings';
 import { el, icon } from '../dom';
 import { DEFAULT_BASE_URL } from '../../src/shared/constants';
 import type { ViewState } from '../../src/shared/messages';
-import { button, hooks, howToUseLink, iconButton, section, send, state, troubleshootingLink } from './shared';
+import { button, hooks, howToUseLink, section, send, state, troubleshootingLink } from './shared';
+import { hostOf, moreButton } from './menu';
 
 // Persistent inputs (kept across renders so typing is never interrupted).
 export const loginUser = el('input', { type: 'text', id: 'login-user', name: 'username', autocomplete: 'username', spellcheck: 'false', placeholder: W.username });
@@ -31,16 +32,19 @@ export const loginServer = el('input', {
     checkServer();
   },
 });
-export const serverHost = el('span', { class: 'small ellipsis grow' });
+export const serverHost = el('span', { class: 'small muted ellipsis' });
+/** Under Log in: which server, and the way to another one (the address field stays hidden until asked for). */
 export const serverLine = el('div', { class: 'row server-line' },
-  el('span', { class: 'muted small' }, W.serverLine),
   serverHost,
-  iconButton('edit', W.changeServer, () => {
-    serverOpen = true;
-    loginServer.value = state?.baseUrl ?? '';
-    showServerStatus();
-    loginServer.focus();
-  }),
+  el('button', {
+    class: 'link small', type: 'button', title: W.useAnotherServerTip,
+    onclick: () => {
+      serverOpen = true;
+      loginServer.value = state?.baseUrl ?? '';
+      showServerStatus();
+      loginServer.focus();
+    },
+  }, W.useAnotherServer),
 );
 export const serverStatus = el('div', { class: 'server-status' });
 export const serverField = el('div', { class: 'server-field' },
@@ -82,7 +86,6 @@ export const loginForm = el(
       send({ type: 'login', username: loginUser.value, password, remember: loginRemember.checked, ...(serverOpen ? { server: loginServer.value } : {}) });
     },
   },
-  serverLine,
   serverField,
   el('label', { for: 'login-user' }, W.username),
   loginUser,
@@ -90,6 +93,7 @@ export const loginForm = el(
   loginPass,
   el('label', { class: 'check', for: 'login-remember' }, loginRemember, ' ', W.rememberPassword),
   loginSubmit,
+  serverLine,
 );
 export let showLoginForm = false;
 export const setShowLoginForm = (v: boolean) => { showLoginForm = v; };
@@ -99,6 +103,7 @@ export const sAccount = section('account', W.sectionAccount);
 
 export function renderAccount(s: ViewState): void {
   const b = sAccount.body;
+  sAccount.details.open = true; // no header to fold it with (layout A): the account line is always there
   const a = s.account;
   // The form stays where it is: moving it would take the focus from whatever the user is typing in.
   const formShown = a.status === 'logged-out' && !(a.hasSavedPassword && a.username && !showLoginForm);
@@ -109,26 +114,17 @@ export function renderAccount(s: ViewState): void {
   } else {
     b.replaceChildren();
   }
-  let host = s.baseUrl;
-  try {
-    host = new URL(s.baseUrl).host;
-  } catch {
-    /* keep */
-  }
+  const host = hostOf(s.baseUrl);
   if (a.status === 'logged-in') {
+    // One line: who, where, and the ⋯ menu (Log out, the website, settings and help are in it).
     b.append(
       el('div', { class: 'row account' },
         el('span', { class: 'dot ok', 'aria-hidden': 'true' }),
-        el('span', { class: 'grow account-name', title: W.userOnHost(a.fullName ? `${a.fullName} (${a.username})` : a.username, host) },
-          el('strong', { class: 'ellipsis' }, a.fullName || a.username),
-          el('span', { class: 'account-host' },
-            el('span', { class: 'muted small ellipsis' }, a.fullName ? `${a.username} · ${host}` : host),
-            iconButton('globe', W.websiteTip(host), () => send({ type: 'openGraderWebsite' })),
-          ),
+        el('span', { class: 'grow ellipsis account-name', title: W.userOnHost(a.fullName ? `${a.fullName} (${a.username})` : a.username, host) },
+          el('strong', {}, a.fullName || a.username),
+          el('span', { class: 'muted small' }, ` · ${host}`),
         ),
-      ),
-      el('div', { class: 'row gap account-actions' },
-        button([icon('sign-out'), ' ', W.logOut], () => send({ type: 'logout' }), { title: W.logOutTip }),
+        moreButton(),
       ),
     );
     return;

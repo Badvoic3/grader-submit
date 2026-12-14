@@ -90,6 +90,8 @@ export interface MenuItem {
   /** Set on every item of a pick-one menu: the current choice is `true`. */
   checked?: boolean;
 }
+/** A menu line: an item, or `'sep'` between groups (a separator at the start, the end or next to another is left out). */
+export type MenuEntry = MenuItem | 'sep';
 
 /**
  * Right-click menu with the same actions as the visible icons (in addition
@@ -113,11 +115,13 @@ export function closeContextMenu(refocus = false): void {
   ctxToggle = null;
 }
 
-export function openContextMenu(x: number, y: number, items: MenuItem[], from: HTMLElement | null): void {
+export function openContextMenu(x: number, y: number, entries: MenuEntry[], from: HTMLElement | null): void {
   closeContextMenu();
   const max = menuLabelMax(window.innerWidth);
+  const lines = entries.filter((e, i) => e !== 'sep' || (i > 0 && i < entries.length - 1 && entries[i - 1] !== 'sep' && entries.slice(i + 1).some((n) => n !== 'sep')));
   const menu = el('div', { class: 'menu context-menu', role: 'menu' },
-    ...items.map((it) => {
+    ...lines.map((it) => {
+      if (it === 'sep') return el('div', { class: 'menu-sep', role: 'separator' });
       const shown = middleEllipsis(it.label, max);
       const tip = [shown !== it.label ? it.label : '', it.tip ?? '', it.disabledReason ? `(${it.disabledReason})` : ''].filter(Boolean).join(' — ');
       const b = el('button', {
@@ -143,8 +147,28 @@ export function openContextMenu(x: number, y: number, items: MenuItem[], from: H
   (menu.querySelector<HTMLButtonElement>('.menu-item[aria-checked="true"]:not([disabled])') ?? menu.querySelector<HTMLButtonElement>('.menu-item:not([disabled])'))?.focus();
 }
 
+/**
+ * A button that opens a menu under itself and closes it on a second click (`focusKey`: the render puts focus back on
+ * the rebuilt button). `items` is evaluated when it opens.
+ */
+export function menuButton(iconName: string, label: string, items: () => MenuEntry[], focusKey: string): HTMLButtonElement {
+  const open = () => {
+    if (ctxToggle === btn) {
+      closeContextMenu(true);
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    openContextMenu(r.left, r.bottom + 2, items(), btn);
+    setCtxToggle(btn);
+  };
+  const btn = iconButton(iconName, label, open);
+  btn.setAttribute('aria-haspopup', 'menu');
+  btn.dataset.focus = focusKey;
+  return btn;
+}
+
 /** Attach the right-click menu to an element; `items` is evaluated when it opens. */
-export function withContextMenu<T extends HTMLElement>(target: T, items: () => MenuItem[]): T {
+export function withContextMenu<T extends HTMLElement>(target: T, items: () => MenuEntry[]): T {
   target.addEventListener('contextmenu', (e) => {
     // Text fields keep the normal Cut / Copy / Paste menu.
     if ((e.target as Element).closest?.('input, textarea, select')) return;

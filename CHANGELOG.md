@@ -2,6 +2,11 @@
 
 ## 2.0.0 — Unreleased
 
+### Panel
+- **A ⋯ menu on the account line** holds what used to be a row of icons: the problem's actions (statement, copy name, website, attachment), Change problem…, the folder switch, auto-detect, rename, unlink, Open tests, then Refresh problem list, the grader website, Settings, How to use, Troubleshooting and Log out. Items that can't be used now say why. Right-click on the problem still opens the problem's part of it.
+- **The account is one line** (name · server) with no section header, always at the top of the panel. Logged out, the server address hides behind **Use another server** under **Log in**.
+- The view's title bar keeps only its own **⋯** (Clear cached data, How to use, Troubleshooting); Show last result, Refresh and Settings icons are gone from it (Refresh and Settings are in the panel's menu; **Grader: Show Last Result** is in the Command Palette).
+
 ### Testing
 - **One "Test my code" button** in the panel replaces **Run tests**. With no test cases yet, it gets the grader's test cases first, then the statement's samples, and runs them. The **Tests** view opens only when there is something to look at: a failed case, a compile error, or no cases to run. **Open tests** still opens it any time, and the **Tests** view keeps its own **Load test cases** and **Load samples** buttons.
 - **Grader: Test My Code** in the Command Palette; **Run Tests**, **Load Test Cases** and **Load Sample Cases** are no longer listed there (keybindings to them still work).

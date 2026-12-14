@@ -571,13 +571,11 @@ body.vscode-high-contrast .segmented .seg.active, body.vscode-high-contrast .top
 
 /* ---------------------------------------------------------- phase 3/4 bits */
 
-.account-name { display: flex; flex-direction: column; min-width: 0; }
-.account-host { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.account-host .icon-btn { width: 18px; height: 18px; }
-.account-host .codicon { font-size: 12px; }
-.account-actions { margin-top: 6px; }
+/* Layout A: the account has no section header; logged in it is one line with the ⋯ menu. */
+#sec-account > summary { display: none; }
+.account-name { min-width: 0; }
 .account-help { gap: 6px 12px; }
-.server-line { margin-bottom: 2px; }
+.server-line { margin-top: 6px; gap: 8px; flex-wrap: wrap; }
 .server-line[hidden], .server-field[hidden] { display: none; }
 .server-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
 .server-field .link { align-self: flex-start; }
@@ -628,6 +626,7 @@ body.vscode-high-contrast .segmented .seg.active, body.vscode-high-contrast .top
   outline: none;
 }
 .menu-item:disabled { opacity: 0.5; cursor: default; }
+.menu-sep { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, var(--border)); }
 
 /* Secondary buttons: auto width, one height; only Submit spans the width. */
 .btn { min-height: 24px; line-height: 16px; }

@@ -17,7 +17,7 @@ import type { Strings } from './strings';
  * Everything else was reviewed at checkpoint B (2026-11-03). Add keys here
  * when a new text is translated without review.
  */
-export const TH_REVIEW: readonly string[] = ['W.testMyCode', 'W.testMyCodeTip', 'W.gettingCases'];
+export const TH_REVIEW: readonly string[] = ['W.testMyCode', 'W.testMyCodeTip', 'W.gettingCases', 'W.useAnotherServer', 'W.useAnotherServerTip', 'W.moreActions', 'W.graderWebsite', 'W.settings', 'W.changeProblemEllipsis'];
 
 export const TH_HOW_LINKED: Strings['HOW_LINKED'] = {
   chosen: 'คุณเลือกเอง',
@@ -388,8 +388,11 @@ export const TH_W: Strings['W'] = {
   userOnHost: (user, host) => `${user} บน ${host}`,
   logOut: 'ออกจากระบบ',
   server: 'เซิร์ฟเวอร์',
-  serverLine: 'เซิร์ฟเวอร์:',
-  changeServer: 'เปลี่ยนเซิร์ฟเวอร์',
+  useAnotherServer: 'ใช้เซิร์ฟเวอร์อื่น',
+  useAnotherServerTip: 'เข้าสู่ระบบเซิร์ฟเวอร์ cafe-grader-web อื่นแทนเซิร์ฟเวอร์นี้',
+  moreActions: 'คำสั่งเพิ่มเติม',
+  graderWebsite: 'เว็บไซต์ Grader',
+  settings: 'การตั้งค่า',
   checkingServer: 'กำลังตรวจสอบเซิร์ฟเวอร์…',
   serverWorks: 'เซิร์ฟเวอร์นี้พร้อมใช้งาน',
   useDefaultServer: 'ใช้เซิร์ฟเวอร์เริ่มต้น',
@@ -418,14 +421,13 @@ export const TH_W: Strings['W'] = {
   changeProblemTip: (name, id) => `${name} (#${id}) คลิกเพื่อเปลี่ยนโจทย์`,
   chooseProblem: 'เลือกโจทย์',
   chooseProblemEllipsis: 'เลือกโจทย์…',
+  changeProblemEllipsis: 'เปลี่ยนโจทย์…',
   problem: 'โจทย์',
   openStatement: 'เปิดโจทย์',
   copyProblemName: 'คัดลอกชื่อโจทย์',
   openOnTheGraderWebsite: 'เปิดบนเว็บ Grader',
   autoDetectTip: 'ตรวจหาโจทย์สำหรับไฟล์นี้อัตโนมัติอีกครั้ง',
   unlinkThisFile: 'ยกเลิกการเชื่อมไฟล์นี้',
-  unlinkThisFileTip: 'ยกเลิกการเชื่อมไฟล์นี้ (ลบโจทย์ที่เลือกไว้ และระบบจะไม่เชื่อมไฟล์นี้อัตโนมัติอีก)',
-  dontMatchThisFileTip: 'ไม่ต้องจับคู่ไฟล์นี้ (ระบบจะไม่เชื่อมไฟล์นี้กับโจทย์อัตโนมัติอีก)',
   notLinkedToAProblem: 'ยังไม่ได้เชื่อมกับโจทย์',
   chooseProblemTip: 'เลือกโจทย์บน Grader สำหรับไฟล์นี้',
   autoDetect: 'ตรวจหาอัตโนมัติ',
@@ -686,9 +688,7 @@ export const TH_W: Strings['W'] = {
   exitCode: (code) => `Exit code ${code}`,
   exitSignal: (signal) => `หยุดด้วยสัญญาณ ${signal}`,
   unlinkThisFolder: 'ยกเลิกการเชื่อมโฟลเดอร์นี้',
-  unlinkThisFolderTip: 'ยกเลิกการเชื่อมโฟลเดอร์นี้ (ระบบจะไม่เชื่อมไฟล์ในโฟลเดอร์นี้อัตโนมัติอีก)',
   dontMatchThisFolder: 'ไม่ต้องจับคู่โฟลเดอร์นี้',
-  dontMatchThisFolderTip: 'ไม่ต้องจับคู่โฟลเดอร์นี้ (ระบบจะไม่เชื่อมไฟล์ในโฟลเดอร์นี้กับโจทย์อัตโนมัติอีก)',
 };
 
 export const TH_W_SOURCE: Strings['W_SOURCE'] = {

@@ -110,6 +110,8 @@ const withAttachment = (extra: Partial<ViewState> = {}): ViewState => ({
 });
 const row = (doc: Document, i: number) => doc.querySelectorAll('#sec-problems .problem-row:not([hidden])')[i];
 const header = (doc: Document) => doc.querySelector('#sec-current .problem-field .field-label')!;
+/** An item of the open menu, by its full label. */
+const item = (doc: Document, label: string) => [...doc.querySelectorAll<HTMLButtonElement>('.context-menu .menu-item')].find((b) => b.getAttribute('aria-label') === label);
 
 describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webview', () => {
   it('starts with "ready" and shows the login form when logged out', () => {
@@ -306,16 +308,14 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const cur = doc.querySelector('#sec-current')!;
     expect(cur.querySelector('.source-line.source-saved')!.textContent).toBe('Chosen by you');
     expect(cur.querySelector('.combo .source-icon')).toBeNull(); // not inside the dropdown any more
-    // All header icons visible again, in the original order.
-    expect([...header(doc).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Open statement', 'Copy problem name', 'Open on the grader website', 'Auto-detect the problem for this file again', "Unlink this file (removes your choice; auto-detect won't link it again)",
-    ]);
+    // Layout A: only the statement stays an icon; the other actions are in the ⋯ menu and on right-click.
+    expect([...header(doc).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open statement']);
     expect([...cur.querySelectorAll('button')].some((b) => b.textContent === 'Change')).toBe(false); // removed: same as the dropdown
     expect(cur.querySelector('[aria-label^="More actions"]')).toBeNull(); // no "…" menu
-    header(doc).querySelector<HTMLButtonElement>('[aria-label="Copy problem name"]')!.click();
+    menuPick(doc, header(doc), 'Copy problem name');
     expect(sent.at(-1)).toEqual({ type: 'copyName', problemId: 1360 });
-    // Right-click on the header: the same actions.
-    expect(rightClick(doc, header(doc))).toEqual(['Open statement', 'Copy problem name', 'Open on the grader website', 'Auto-detect the problem for this file again', 'Unlink this file']);
+    // Right-click on the header: the problem's actions, then linking.
+    expect(rightClick(doc, header(doc))).toEqual(['Open statement', 'Copy problem name', 'Open on the grader website', 'Change problem…', 'Auto-detect the problem for this file again', 'Unlink this file']);
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     expect(doc.querySelector('.context-menu')).toBeNull();
     doc.querySelector<HTMLButtonElement>('#sec-current .combo')!.click();
@@ -473,21 +473,20 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
   it('Link the whole folder is offered before a problem is chosen', () => {
     const { doc, sent, post } = boot();
     post({ ...loggedIn, problem: null, notLinked: true, folderMode: { on: false, disabledReason: null } });
-    header(doc).querySelector<HTMLButtonElement>('[aria-label="Link the whole folder"]')!.click();
+    menuPick(doc, header(doc), 'Link the whole folder');
     expect(sent).toContainEqual({ type: 'toggleFolderMode' });
-    expect(rightClick(doc, header(doc))).toContain('Link the whole folder');
     post({ ...loggedIn, problem: null, notLinked: true, folderMode: null }); // no source file open
-    expect(header(doc).querySelector('[aria-label="Link the whole folder"]')).toBeNull();
+    expect(rightClick(doc, header(doc))).not.toContain('Link the whole folder');
   });
 
   it('attachment: a download icon (header, row, right-click) only for problems that have one', () => {
     const { doc, sent, post } = boot();
     post({ ...loggedIn, folderMode: { on: false, disabledReason: null } });
-    expect(header(doc).querySelector('[aria-label="Download attachment"]')).toBeNull();
+    expect(rightClick(doc, header(doc))).not.toContain('Download attachment');
     expect(row(doc, 1).querySelector('[aria-label="Download attachment"]')).toBeNull();
     expect(rightClick(doc, row(doc, 1))).not.toContain('Download attachment');
     post(withAttachment());
-    header(doc).querySelector<HTMLButtonElement>('[aria-label="Download attachment"]')!.click();
+    menuPick(doc, header(doc), 'Download attachment');
     expect(sent.at(-1)).toEqual({ type: 'downloadAttachment', problemId: 1360 });
     const icons = [...row(doc, 1).querySelectorAll('.row-actions button')].map((b) => b.getAttribute('aria-label'));
     // Download first: the icons are right-aligned, so the other four keep their columns on every row.
@@ -498,28 +497,28 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(rightClick(doc, header(doc))).toContain('Download attachment');
     // While it downloads: disabled, and the tooltip says why.
     post(withAttachment({ attachment: { busy: 1360 } }));
-    const busy = header(doc).querySelector<HTMLButtonElement>('[aria-label^="Download attachment"]')!;
+    rightClick(doc, header(doc));
+    const busy = item(doc, 'Download attachment')!;
     expect(busy.disabled).toBe(true);
-    expect(busy.getAttribute('aria-label')).toBe('Download attachment (Downloading…)');
+    expect(busy.dataset.tip).toBe('(Downloading…)');
   });
 
   it('folder mode: visible toggle + header menu, folder line, submit-file dropdown, ✕ unlinks the folder', () => {
     const { doc, sent, post } = boot();
     post(withAttachment());
-    header(doc).querySelector<HTMLButtonElement>('[aria-label="Link the whole folder"]')!.click();
+    menuPick(doc, header(doc), 'Link the whole folder');
     expect(sent.at(-1)).toEqual({ type: 'toggleFolderMode' });
-    expect(rightClick(doc, header(doc))).toContain('Link the whole folder');
     // At the top of the workspace: disabled with the reason.
     post(withAttachment({ folderMode: { on: false, disabledReason: 'This file is at the top of the workspace folder.' } }));
-    const off = header(doc).querySelector<HTMLButtonElement>('[aria-label^="Link the whole folder"]')!;
+    rightClick(doc, header(doc));
+    const off = item(doc, 'Link the whole folder')!;
     expect(off.disabled).toBe(true);
     expect(off.dataset.tip).toContain('top of the workspace folder');
+    doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // In folder mode.
     post(withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } }));
     const cur = doc.querySelector('#sec-current')!;
     expect(cur.querySelector('.source-line.source-folder')!.textContent).toBe('Folder linked by you: pkg/');
-    expect(header(doc).querySelector('[aria-label="Link only this file"]')).not.toBeNull();
-    expect(header(doc).querySelector('[aria-label^="Unlink this folder"]')).not.toBeNull();
     expect(rightClick(doc, header(doc))).toEqual(expect.arrayContaining(['Link only this file', 'Unlink this folder']));
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // Submits / Runs: detected files first ("Automatic: …", why in the tooltip); picking one is remembered.
@@ -558,7 +557,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     // Matched by the folder's name (no folder link): "Don't match this folder".
     post({ ...withAttachment(), problem: { ...withAttachment().problem!, source: 'folder', sourceLabel: 'Matched by folder name' } });
     expect(cur.querySelector('.source-line.source-folder')!.textContent).toBe('Matched by folder name');
-    expect(header(doc).querySelector('[aria-label^="Don\'t match this folder"]')).not.toBeNull();
+    expect(rightClick(doc, header(doc))).toContain("Don't match this folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // ...and its files are detected like a linked folder's (nothing saved until a choice): Submits / Runs shown,
     // the match line stays "Matched by folder name", the folder icon still offers to link it.
     post({
@@ -567,8 +566,8 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     });
     expect(cur.querySelector('.source-line.source-folder')!.textContent).toBe('Matched by folder name');
     expect([...cur.querySelector<HTMLSelectElement>('#submit-file')!.options].map((o) => o.textContent)).toEqual(['Automatic: student.h', 'main.cpp', 'student.h']);
-    expect(header(doc).querySelector('[aria-label^="Don\'t match this folder"]')).not.toBeNull();
-    expect(header(doc).querySelector('[aria-label^="Link the whole folder"]')).not.toBeNull();
+    expect(rightClick(doc, header(doc))).toContain("Don't match this folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(rightClick(doc, header(doc))).toContain("Link the whole folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
   it('how to use and troubleshooting links in the logged-out Account section and connection banner; Result revealed after grading', () => {
@@ -603,13 +602,13 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(result.open).toBe(true);
   });
 
-  it('layout: sections hidden and reordered by the setting; Account back while logged out; compact class', () => {
+  it('layout: sections hidden and reordered by the setting; Account always first; compact class', () => {
     const { doc, post } = boot();
     const order = () => [...doc.querySelectorAll<HTMLElement>('#app > details.section')].filter((d) => !d.hidden).map((d) => d.id);
     post(loggedIn);
     expect(order()).toEqual(['sec-account', 'sec-current', 'sec-result', 'sec-history', 'sec-problems']);
     post({ ...loggedIn, layout: { sections: ['current', 'problems', 'result'], compact: false, look: PLAIN_LOOK } });
-    expect(order()).toEqual(['sec-current', 'sec-problems', 'sec-result']);
+    expect(order()).toEqual(['sec-account', 'sec-current', 'sec-problems', 'sec-result']);
     expect(doc.querySelector<HTMLElement>('#sec-history')!.hidden).toBe(true);
     post({ ...base, layout: { sections: ['current', 'problems'], compact: false, look: PLAIN_LOOK } });
     expect(order()).toEqual(['sec-account', 'sec-current', 'sec-problems']);
@@ -629,11 +628,10 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post(loggedIn);
     expect(doc.querySelector('#app > .banner')!.nextElementSibling).not.toBeNull(); // banner (hidden) before the sections
     expect(firsts()).toEqual(['sec-account']);
+    // The account line is always first, whatever the setting says.
     post({ ...loggedIn, layout: { sections: ['history', 'current'], compact: false, look: PLAIN_LOOK } });
-    expect(firsts()).toEqual(['sec-history']);
-    post({ ...loggedIn, layout: { sections: ['problems'], compact: true, look: PLAIN_LOOK } });
-    expect(firsts()).toEqual(['sec-problems']);
-    post({ ...base, layout: { sections: ['problems'], compact: false, look: PLAIN_LOOK } }); // logged out: Account comes back first
+    expect(firsts()).toEqual(['sec-account']);
+    post({ ...base, layout: { sections: ['problems'], compact: false, look: PLAIN_LOOK } });
     expect(firsts()).toEqual(['sec-account']);
     const css = readFileSync(resolve(__dirname, '../webview/style.css'), 'utf8');
     expect(css).toMatch(/\.section\.first-visible\s*\{\s*border-top:\s*none/);
@@ -885,29 +883,30 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sent.at(-1)).toEqual({ type: 'keepOnlyThisFile' });
   });
 
-  it('account shows the full name (Thai) with the login ID below', () => {
+  it('account shows the full name (Thai) and the host on one line, the login ID in the tooltip', () => {
     const { doc, post } = boot();
     post({ ...loggedIn, account: { ...loggedIn.account, username: '1234567890', fullName: 'สมชาย ใจดี' } });
-    const acc = doc.querySelector('#sec-account .account-name')!;
+    const acc = doc.querySelector<HTMLElement>('#sec-account .account-name')!;
     expect(acc.querySelector('strong')!.textContent).toBe('สมชาย ใจดี');
-    expect(acc.textContent).toContain('1234567890');
+    expect(acc.textContent).toContain(' · ');
+    expect(acc.dataset.tip).toContain('1234567890');
   });
 
   describe('server line', () => {
     const server = (status: string, draft: string | null, message: string | null = null) => ({ ...base, account: { ...base.account, server: { draft, status, message } } }) as typeof base;
-    const open = (doc: Document) => doc.querySelector<HTMLButtonElement>('#sec-account .server-line .icon-btn')!.click();
+    const open = (doc: Document) => doc.querySelector<HTMLButtonElement>('#sec-account .server-line button.link')!.click();
     const input = (doc: Document) => doc.querySelector<HTMLInputElement>('#login-server')!;
     const submit = (doc: Document) => doc.querySelector<HTMLButtonElement>('#sec-account button[type=submit]')!;
 
-    it('sits above the username, and the pencil has its label', () => {
+    it('sits under Log in with "Use another server"; the address field stays hidden until asked for', () => {
       const { doc, post } = boot();
       post({ ...base, baseUrl: 'https://grader.example/sub' });
       const line = doc.querySelector<HTMLElement>('#sec-account .server-line')!;
       expect(line.textContent).toContain('grader.example/sub');
-      expect(line.compareDocumentPosition(doc.querySelector('#login-user')!) & 4).toBeTruthy();
-      const pencil = line.querySelector<HTMLButtonElement>('.icon-btn')!;
-      expect(pencil.getAttribute('aria-label')).toBe('Change server');
-      expect(pencil.dataset.tip).toBe('Change server');
+      expect(doc.querySelector('#sec-account button[type=submit]')!.compareDocumentPosition(line) & 4).toBeTruthy();
+      const link = line.querySelector<HTMLButtonElement>('button.link')!;
+      expect(link.textContent).toBe('Use another server');
+      expect(link.dataset.tip).toBe('Log in to a cafe-grader-web server other than this one');
       expect(doc.querySelector<HTMLElement>('#sec-account .server-field')!.hidden).toBe(true);
     });
 
@@ -1038,20 +1037,44 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     });
   });
 
-  it('account: the website is an icon by the address; Log out has its own row', () => {
+  it('account: one line with no section header; the ⋯ menu holds Log out, the website, settings and help, in groups', () => {
     const { doc, sent, post } = boot();
-    post(loggedIn);
-    const icon = doc.querySelector<HTMLButtonElement>('#sec-account .account-host .icon-btn')!;
-    expect(icon.getAttribute('aria-label')).toBe(icon.dataset.tip);
-    icon.click();
+    post({ ...loggedIn, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false } });
+    const more = doc.querySelector<HTMLButtonElement>('#sec-account .account [aria-haspopup="menu"]')!;
+    expect(more.getAttribute('aria-label')).toBe('More actions');
+    expect(more.dataset.tip).toBe('More actions');
+    expect(doc.querySelectorAll('#sec-account .row').length).toBe(1);
+    expect(readFileSync(resolve(__dirname, '../webview/style.css'), 'utf8')).toMatch(/#sec-account > summary \{ display: none; \}/);
+    const items = () => [...doc.querySelectorAll<HTMLElement>('.context-menu > *')].map((x) => (x.classList.contains('menu-sep') ? '—' : x.getAttribute('aria-label')));
+    more.click();
+    const all = items();
+    // The problem's actions first (statement, copy, website, then linking), then the Test view, then the panel and the account.
+    expect(all.slice(0, 3)).toEqual(['Open statement', 'Copy problem name', 'Open on the grader website']);
+    expect(all).toContain('Change problem…');
+    expect(all).toContain('Open tests');
+    expect(all.slice(-8)).toEqual(['Refresh problem list', 'Grader website', 'Settings', '—', 'How to use', 'Troubleshooting', '—', 'Log out']);
+    expect(all[0]).not.toBe('—');
+    expect(all.some((x, i) => x === '—' && all[i + 1] === '—')).toBe(false);
+    more.click(); // a second click closes it
+    expect(doc.querySelector('.context-menu')).toBeNull();
+    const pick = (label: string) => {
+      more.click();
+      [...doc.querySelectorAll<HTMLButtonElement>('.context-menu .menu-item')].find((b) => b.getAttribute('aria-label') === label)!.click();
+    };
+    pick('Log out');
+    expect(sent.at(-1)).toEqual({ type: 'logout' });
+    pick('Grader website');
     expect(sent.at(-1)).toEqual({ type: 'openGraderWebsite' });
-    expect([...doc.querySelectorAll('#sec-account .account-actions button')].map((b) => b.textContent!.trim())).toEqual(['Log out']);
+    pick('Settings');
+    expect(sent.at(-1)).toEqual({ type: 'openSettings' });
+    pick('Open tests');
+    expect(sent.at(-1)).toEqual({ type: 'openTests' });
   });
 
   it('open on website (problem and each submission), auto-detect, sort menu', () => {
     const { doc, sent, post } = boot();
     post(loggedIn);
-    header(doc).querySelector<HTMLButtonElement>('[aria-label="Open on the grader website"]')!.click();
+    menuPick(doc, header(doc), 'Open on the grader website');
     expect(sent.at(-1)).toEqual({ type: 'openProblemInBrowser', problemId: 1360 });
     doc.querySelector<HTMLButtonElement>('#sec-history [aria-label="Open on the grader website"]')!.click();
     expect(sent.at(-1)).toEqual({ type: 'openSubmission', submissionId: 2460977 });
@@ -1424,23 +1447,19 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.activeElement).toBe(doc.querySelector('.picker-search'));
   });
 
-  it('✕ in every state: "Unlink this file" for a chosen link, "Don\'t match this file" for name matches and suggestions', () => {
+  it('the menu\'s last problem item in every state: "Unlink this file" for a chosen link, "Don\'t match this file" for name matches and suggestions', () => {
     const { doc, sent, post } = boot();
-    const x = () => header(doc).querySelector<HTMLButtonElement>('.codicon-close')!.closest('button')!;
     for (const [source, label] of [
-      ['saved', "Unlink this file (removes your choice; auto-detect won't link it again)"],
-      ['filename', "Don't match this file (auto-detect won't link it to a problem again)"],
-      ['suggested', "Don't match this file (auto-detect won't link it to a problem again)"],
+      ['saved', 'Unlink this file'],
+      ['filename', "Don't match this file"],
+      ['suggested', "Don't match this file"],
     ] as const) {
       post({ ...loggedIn, problem: { ...loggedIn.problem!, source, sourceLabel: source } });
-      expect(x().getAttribute('aria-label'), source).toBe(label);
-      expect(x().getAttribute('data-tip'), source).toBe(label);
-      x().click();
+      expect(rightClick(doc, header(doc)).at(-1), source).toBe(label);
+      expect(item(doc, label)!.dataset.tip, source).toBe("Auto-detect won't link it again");
+      item(doc, label)!.click();
       expect(sent.at(-1)).toEqual({ type: 'unmapProblem' });
     }
-    // right-click offers the same, with the short label
-    post({ ...loggedIn, problem: { ...loggedIn.problem!, source: 'suggested', sourceLabel: 'suggested' } });
-    expect(rightClick(doc, header(doc)).at(-1)).toBe("Don't match this file");
   });
 
   it('right-click menu: long labels cut in the middle (full label in tooltip and aria-label); text fields keep the normal menu', () => {

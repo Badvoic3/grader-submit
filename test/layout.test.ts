@@ -9,9 +9,9 @@ describe('panel sections setting', () => {
     expect(normalizeSections(undefined)).toEqual([...SECTION_IDS]);
   });
 
-  it('Account comes back first while logged out; never added twice', () => {
-    expect(visibleSections(['current', 'problems'], false)).toEqual(['account', 'current', 'problems']);
-    expect(visibleSections(['current', 'problems'], true)).toEqual(['current', 'problems']);
-    expect(visibleSections(['current', 'account'], false)).toEqual(['current', 'account']);
+  it('Account is always shown, first (login form, then the ⋯ menu); never twice', () => {
+    expect(visibleSections(['current', 'problems'])).toEqual(['account', 'current', 'problems']);
+    expect(visibleSections(['current', 'account'])).toEqual(['account', 'current']);
+    expect(visibleSections([])).toEqual([...SECTION_IDS]);
   });
 });
