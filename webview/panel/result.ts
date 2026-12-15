@@ -25,7 +25,7 @@ function submittedAt(s: ViewState, r: ResultView): string | null {
 }
 /** A failing test's word: ours for the kinds we know, else the grader's own label without "Test n of m: ". */
 function failWord(v: ResultView['verdicts'][number]): string {
-  return G.verdict[v.kind] ? resultWord(v.kind) : v.label.replace(/^[^:]*:\s*/, '');
+  return W.plainVerdict[v.kind] ?? (G.verdict[v.kind] ? resultWord(v.kind) : v.label.replace(/^[^:]*:\s*/, ''));
 }
 export const resultKey = (s: ViewState): unknown => (s.result ? submittedAt(s, s.result) : null);
 

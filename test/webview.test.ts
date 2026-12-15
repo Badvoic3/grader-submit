@@ -188,7 +188,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     doc.querySelectorAll<HTMLButtonElement>('#sec-problems .problem-main')[1].click();
     expect(sent.at(-1)).toEqual({ type: 'problemRowClick', problemId: 1271 });
     // Linking is an explicit action in the row's right-click menu.
-    menuPick(doc, row(doc, 1), 'Link to 00 11 intro.cpp');
+    menuPick(doc, row(doc, 1), 'Use for 00 11 intro.cpp');
     expect(sent.at(-1)).toEqual({ type: 'mapProblem', problemId: 1271 });
     menuPick(doc, header(doc), 'Change language…');
     const sel = doc.querySelector<HTMLSelectElement>('#lang')!;
@@ -328,20 +328,20 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     menuPick(doc, header(doc), 'Copy problem name');
     expect(sent.at(-1)).toEqual({ type: 'copyName', problemId: 1360 });
     // Right-click on the header: the problem's actions, then linking.
-    expect(rightClick(doc, header(doc))).toEqual(['Open statement', 'Copy problem name', 'Open on the grader website', 'Change problem…', 'Change language…', 'Auto-detect the problem for this file again', 'Unlink this file']);
+    expect(rightClick(doc, header(doc))).toEqual(['Read problem', 'Copy problem name', 'Open on the grader website', 'Change problem…', 'Change language…', 'Find the problem for me', 'Forget the problem']);
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     expect(doc.querySelector('.context-menu')).toBeNull();
     doc.querySelector<HTMLButtonElement>('#sec-current .combo')!.click();
     expect(doc.activeElement).toBe(doc.querySelector('.picker-search'));
     // Row icons as before the "…" menu (same icons, order, tooltips).
     const icons = (r: Element) => [...r.querySelectorAll('.row-actions button')].map((b) => b.getAttribute('aria-label'));
-    expect(icons(row(doc, 0))).toEqual(['Copy problem name', 'Go to linked file', 'New file for this problem', 'Open statement']); // has a mapped file
-    expect(icons(row(doc, 1))).toEqual(['Copy problem name', 'Find a matching file', 'New file for this problem', 'Open statement']);
+    expect(icons(row(doc, 0))).toEqual(['Copy problem name', 'Open its file', 'New file for this problem', 'Read problem']); // has a mapped file
+    expect(icons(row(doc, 1))).toEqual(['Copy problem name', 'Find a matching file', 'New file for this problem', 'Read problem']);
     row(doc, 1).querySelector<HTMLButtonElement>('[aria-label="New file for this problem"]')!.click();
     expect(sent.at(-1)).toEqual({ type: 'newFile', problemId: 1271 });
     // Right-click: the same actions plus linking the open file and the website.
     expect(rightClick(doc, row(doc, 1))).toEqual([
-      'Link to 00 11 intro.cpp', 'Copy problem name', 'Find a matching file', 'New file for this problem', 'Open statement', 'Open on the grader website',
+      'Use for 00 11 intro.cpp', 'Copy problem name', 'Find a matching file', 'New file for this problem', 'Read problem', 'Open on the grader website',
     ]);
     menuPick(doc, row(doc, 1), 'Open on the grader website');
     expect(sent.at(-1)).toEqual({ type: 'openProblemInBrowser', problemId: 1271 });
@@ -495,10 +495,10 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
   it('Link the whole folder is offered before a problem is chosen', () => {
     const { doc, sent, post } = boot();
     post({ ...loggedIn, problem: null, notLinked: true, folderMode: { on: false, disabledReason: null } });
-    menuPick(doc, header(doc), 'Link the whole folder');
+    menuPick(doc, header(doc), 'This whole folder is one problem');
     expect(sent).toContainEqual({ type: 'toggleFolderMode' });
     post({ ...loggedIn, problem: null, notLinked: true, folderMode: null }); // no source file open
-    expect(rightClick(doc, header(doc))).not.toContain('Link the whole folder');
+    expect(rightClick(doc, header(doc))).not.toContain('This whole folder is one problem');
   });
 
   it('attachment: a download icon (header, row, right-click) only for problems that have one', () => {
@@ -512,7 +512,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sent.at(-1)).toEqual({ type: 'downloadAttachment', problemId: 1360 });
     const icons = [...row(doc, 1).querySelectorAll('.row-actions button')].map((b) => b.getAttribute('aria-label'));
     // Download first: the icons are right-aligned, so the other four keep their columns on every row.
-    expect(icons).toEqual(['Download attachment', 'Copy problem name', 'Find a matching file', 'New file for this problem', 'Open statement']);
+    expect(icons).toEqual(['Download attachment', 'Copy problem name', 'Find a matching file', 'New file for this problem', 'Read problem']);
     expect(row(doc, 0).querySelector('[aria-label="Download attachment"]')).toBeNull();
     menuPick(doc, row(doc, 1), 'Download attachment');
     expect(sent.at(-1)).toEqual({ type: 'downloadAttachment', problemId: 1271 });
@@ -528,12 +528,12 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
   it('folder mode: visible toggle + header menu, folder line, submit-file dropdown, ✕ unlinks the folder', () => {
     const { doc, sent, post } = boot();
     post(withAttachment());
-    menuPick(doc, header(doc), 'Link the whole folder');
+    menuPick(doc, header(doc), 'This whole folder is one problem');
     expect(sent.at(-1)).toEqual({ type: 'toggleFolderMode' });
     // At the top of the workspace: disabled with the reason.
     post(withAttachment({ folderMode: { on: false, disabledReason: 'This file is at the top of the workspace folder.' } }));
     rightClick(doc, header(doc));
-    const off = item(doc, 'Link the whole folder')!;
+    const off = item(doc, 'This whole folder is one problem')!;
     expect(off.disabled).toBe(true);
     expect(off.dataset.tip).toContain('top of the workspace folder');
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
@@ -541,11 +541,11 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post(withAttachment({ folder: { path: 'pkg/', matched: false, submitFile: 'student.h', submitWhy: 'the included file named student.*', submitChosen: false, submitAuto: null, runFile: 'main.cpp', runWhy: 'the only file with main()', runChosen: false, runAuto: null, candidates: ['main.cpp', 'student.h', 'vector.h'], runCandidates: ['main.cpp'] }, folderMode: { on: true, disabledReason: null }, runTests: { summary: { kind: 'not-run' }, running: false, preparing: false, testsOpen: false, marks: [] } }));
     const cur = doc.querySelector('#sec-current')!;
     expect(cur.querySelector('.is-for')!.textContent).toBe('pkg/ is for');
-    expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('Folder linked by you: pkg/');
+    expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('You chose this folder: pkg/');
     // One line says what is sent and run; Change shows the two dropdowns.
     expect(cur.querySelector('.folder-line')!.textContent).toBe('Sends student.h · runs it with main.cpp' + 'Change');
     [...cur.querySelectorAll<HTMLButtonElement>('.folder-line button')].find((b) => b.textContent === 'Change')!.click();
-    expect(rightClick(doc, header(doc))).toEqual(expect.arrayContaining(['Link only this file', 'Unlink this folder']));
+    expect(rightClick(doc, header(doc))).toEqual(expect.arrayContaining(['Only this file is for the problem', "Forget the folder's problem"]));
     doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // Submits / Runs: detected files first ("Automatic: …", why in the tooltip); picking one is remembered.
     const pick = cur.querySelector<HTMLSelectElement>('#submit-file')!;
@@ -580,10 +580,10 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(run.disabled).toBe(false);
     post({ ...withAttachment(), runTests: null });
     expect([...cur.querySelectorAll('button')].some((b) => b.textContent?.includes('Test my code'))).toBe(false); // no file: no button
-    // Matched by the folder's name (no folder link): "Don't match this folder".
+    // Matched by the folder's name (no folder link): "Forget the folder's problem".
     post({ ...withAttachment(), problem: { ...withAttachment().problem!, source: 'folder', sourceLabel: 'Matched by folder name' } });
     expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('Matched by folder name');
-    expect(rightClick(doc, header(doc))).toContain("Don't match this folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(rightClick(doc, header(doc))).toContain("Forget the folder's problem"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
     // ...and its files are detected like a linked folder's (nothing saved until a choice): Submits / Runs shown,
     // the match line stays "Matched by folder name", the folder icon still offers to link it.
     post({
@@ -592,8 +592,8 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     });
     expect(cur.querySelector<HTMLElement>('.combo')!.dataset.tip).toContain('Matched by folder name');
     expect([...cur.querySelector<HTMLSelectElement>('#submit-file')!.options].map((o) => o.textContent)).toEqual(['Automatic: student.h', 'main.cpp', 'student.h']);
-    expect(rightClick(doc, header(doc))).toContain("Don't match this folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(rightClick(doc, header(doc))).toContain("Link the whole folder"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(rightClick(doc, header(doc))).toContain("Forget the folder's problem"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(rightClick(doc, header(doc))).toContain("This whole folder is one problem"); doc.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
   it('how to use and troubleshooting links in the logged-out Account section and connection banner; Result revealed after grading', () => {
@@ -691,8 +691,8 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(combo.textContent!.match(/104_68_1_exam2_P1/g)).toHaveLength(1);
     expect(doc.querySelector<HTMLElement>('#sec-current .combo')!.dataset.tip).toContain('Chosen by you');
     const pill = doc.querySelector('#sec-problems .score-pill')!;
-    expect(pill.getAttribute('data-tip')).toMatch(/^Counted score: 100 \/ 100/);
-    expect(doc.querySelectorAll('#sec-problems .score-pill')[1].getAttribute('data-tip')).toBe('Not attempted yet');
+    expect(pill.getAttribute('data-tip')).toMatch(/^Your score: 100 \/ 100/);
+    expect(doc.querySelectorAll('#sec-problems .score-pill')[1].getAttribute('data-tip')).toBe('Not tried yet');
   });
 
   it('never submitted: grey "–" pill and "–" counted score on the card', () => {
@@ -704,7 +704,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const big = doc.querySelector('#sec-current .score')!;
     expect(big.textContent).toBe('–');
     expect(big.classList.contains('score-none')).toBe(true);
-    expect(big.getAttribute('data-tip')).toBe('Not attempted yet');
+    expect(big.getAttribute('data-tip')).toBe('Not tried yet');
   });
 
   it('verdict groups drawn as a box with the website tooltip; plain text for non-strips; legend', () => {
@@ -881,7 +881,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const cur = doc.querySelector('#sec-current')!;
     expect(cur.textContent).toContain('This problem is no longer available on the grader.');
     expect(doc.querySelector<HTMLButtonElement>('#submit-btn')!.disabled).toBe(true);
-    [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Remove link')!.click();
+    [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Forget it')!.click();
     expect(sent.at(-1)).toEqual({ type: 'unmapProblem' });
     [...cur.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Change problem')!.click();
     expect(doc.activeElement).toBe(doc.querySelector('.picker-search'));
@@ -902,13 +902,13 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect([...rows[0].querySelectorAll('button')].every((b) => b.classList.contains('invisible'))).toBe(true);
     [...rows[1].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Open')!.click();
     expect(sent.at(-1)).toEqual({ type: 'openLinkedFile', index: 1 });
-    [...rows[1].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Unlink')!.click();
+    [...rows[1].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Forget')!.click();
     expect(sent.at(-1)).toEqual({ type: 'unlinkLinkedFile', index: 1 });
     const dismiss = [...n.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Dismiss')!;
     expect(dismiss.dataset.tip).toBe('Hide this notice until the files for this problem change');
     dismiss.click();
     expect(sent.at(-1)).toEqual({ type: 'dismissLinkedNotice' });
-    [...doc.querySelectorAll<HTMLButtonElement>('#sec-current .notice.linked button')].find((b) => b.textContent === 'Unlink the other files')!.click();
+    [...doc.querySelectorAll<HTMLButtonElement>('#sec-current .notice.linked button')].find((b) => b.textContent === 'Keep only this file')!.click();
     expect(sent.at(-1)).toEqual({ type: 'keepOnlyThisFile' });
   });
 
@@ -1078,7 +1078,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     more.click();
     const all = items();
     // The problem's actions first (statement, copy, website, then linking), then the Test view, then the panel and the account.
-    expect(all.slice(0, 3)).toEqual(['Open statement', 'Copy problem name', 'Open on the grader website']);
+    expect(all.slice(0, 3)).toEqual(['Read problem', 'Copy problem name', 'Open on the grader website']);
     expect(all).toContain('Change problem…');
     expect(all).toContain('Open tests');
     expect(all.slice(-8)).toEqual(['Refresh problem list', 'Grader website', 'Settings', '—', 'How to use', 'Troubleshooting', '—', 'Log out']);
@@ -1107,7 +1107,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sent.at(-1)).toEqual({ type: 'openProblemInBrowser', problemId: 1360 });
     doc.querySelector<HTMLButtonElement>('#sec-history [aria-label="Open on the grader website"]')!.click();
     expect(sent.at(-1)).toEqual({ type: 'openSubmission', submissionId: 2460977 });
-    menuPick(doc, header(doc), 'Auto-detect the problem for this file again');
+    menuPick(doc, header(doc), 'Find the problem for me');
     expect(sent.at(-1)).toEqual({ type: 'autoDetect' });
     doc.querySelector<HTMLButtonElement>('#sec-problems .sort-btn')!.click();
     [...doc.querySelectorAll<HTMLButtonElement>('.context-menu .menu-item')].find((x) => x.getAttribute('aria-label') === 'Best score (high to low)')!.click();
@@ -1197,7 +1197,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     rows = doc.querySelectorAll<HTMLElement>('#sec-current .linked-row');
     const open = [...rows[1].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Open')!;
     expect(open.classList.contains('invisible')).toBe(true);
-    [...rows[0].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === "Don't match this file")!.click();
+    [...rows[0].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Forget the problem')!.click();
     expect(sent.at(-1)).toEqual({ type: 'unlinkLinkedFile', index: 0 });
   });
 
@@ -1282,7 +1282,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post({ ...loggedIn, problem: null, problems: { ...loggedIn.problems, items: many } });
     const vp = doc.querySelector<HTMLElement>('#sec-problems .problem-list')!;
     const tabbable = () => [...vp.querySelectorAll<HTMLElement>('button')].filter((b) => b.tabIndex >= 0).map((b) => `${b.closest<HTMLElement>('.problem-row')!.dataset.key}:${b.getAttribute('aria-label')?.split(',')[0]}`);
-    expect(tabbable()).toEqual(['5000:p_0 #5000', '5000:Copy problem name', '5000:Find a matching file', '5000:New file for this problem', '5000:Open statement']);
+    expect(tabbable()).toEqual(['5000:p_0 #5000', '5000:Copy problem name', '5000:Find a matching file', '5000:New file for this problem', '5000:Read problem']);
     const key = (k: string) => (doc.activeElement as HTMLElement).dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: k, bubbles: true }));
     vp.querySelector<HTMLElement>('.problem-main')!.focus();
     key('ArrowDown');
@@ -1476,7 +1476,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const strip = block.querySelector<HTMLElement>('.card-strip')!;
     const counted = loggedIn.history.items.find((h) => h.counted)!;
     expect(strip.querySelectorAll('.tile')).toHaveLength(counted.verdicts.length);
-    expect(strip.getAttribute('aria-label')).toMatch(/^The counted submission passed \d+ of \d+ tests$/);
+    expect(strip.getAttribute('aria-label')).toMatch(/^The submission that counts passed \d+ of \d+ tests$/);
   });
 
   it('layout A: "On your computer" with one bar per case, above Read problem / Test my code; a click opens the Test view', () => {
@@ -1506,10 +1506,10 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sec.querySelector('.result-when')!.textContent).toMatch(/^Last submit, /);
     expect(sec.querySelector('.result-headline')!.textContent).toBe('70 / 1002 of 4 tests passed');
     // Failing tests: number and word, at most three; the rest are counted.
-    expect([...sec.querySelectorAll('.why li')].map((li) => li.textContent)).toEqual(['3Wrong Answer', '4<b>Mystery</b>']); // an unknown kind: the grader's own word, as text
+    expect([...sec.querySelectorAll('.why li')].map((li) => li.textContent)).toEqual(['3wrong answer', '4<b>Mystery</b>']); // plain words; an unknown kind: the grader's own word, as text
     const many = Array.from({ length: 6 }, (_, i) => ({ index: i + 1, ok: i === 0, kind: 'wrong', label: `Test ${i + 1} of 6: Wrong Answer` }));
     post({ ...loggedIn, result: { ...loggedIn.result!, verdicts: many } });
-    expect([...sec.querySelectorAll('.why li')].map((li) => li.textContent)).toEqual(['2Wrong Answer', '3Wrong Answer', '4Wrong Answer', 'and 2 more in Details']);
+    expect([...sec.querySelectorAll('.why li')].map((li) => li.textContent)).toEqual(['2wrong answer', '3wrong answer', '4wrong answer', 'and 2 more in Details']);
     // Details: closed at first; then the tiles, the attempt and the submission's page.
     const d = sec.querySelector<HTMLButtonElement>('.disclosure')!;
     expect(d.getAttribute('aria-expanded')).toBe('false');
@@ -1517,7 +1517,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     d.click();
     expect(sec.querySelector('.disclosure')!.getAttribute('aria-expanded')).toBe('true');
     expect(sec.querySelectorAll('.strip .tile')).toHaveLength(6);
-    expect(sec.querySelector('.result-details')!.textContent).toContain('Attempt 3');
+    expect(sec.querySelector('.result-details')!.textContent).toContain('Try 3');
     expect(sec.querySelector('.result-details')!.textContent).toContain('#2460977');
   });
 
@@ -1548,13 +1548,13 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
   it('the menu\'s last problem item in every state: "Unlink this file" for a chosen link, "Don\'t match this file" for name matches and suggestions', () => {
     const { doc, sent, post } = boot();
     for (const [source, label] of [
-      ['saved', 'Unlink this file'],
-      ['filename', "Don't match this file"],
-      ['suggested', "Don't match this file"],
+      ['saved', 'Forget the problem'],
+      ['filename', 'Forget the problem'],
+      ['suggested', 'Forget the problem'],
     ] as const) {
       post({ ...loggedIn, problem: { ...loggedIn.problem!, source, sourceLabel: source } });
       expect(rightClick(doc, header(doc)).at(-1), source).toBe(label);
-      expect(item(doc, label)!.dataset.tip, source).toBe("Auto-detect won't link it again");
+      expect(item(doc, label)!.dataset.tip, source).toBe("It won't be matched again by its name");
       item(doc, label)!.click();
       expect(sent.at(-1)).toEqual({ type: 'unmapProblem' });
     }
@@ -1569,10 +1569,10 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const item = [...doc.querySelectorAll<HTMLElement>('.context-menu .menu-item')][0];
     const shown = item.querySelector('.menu-label')!.textContent!;
     expect(shown).toContain('…');
-    expect(shown.startsWith('Link to ')).toBe(true);
+    expect(shown.startsWith('Use for ')).toBe(true);
     expect(shown.endsWith('.cpp')).toBe(true); // the end stays readable
-    expect(item.getAttribute('aria-label')).toBe(`Link to ${name}`);
-    expect(item.dataset.tip).toContain(`Link to ${name}`);
+    expect(item.getAttribute('aria-label')).toBe(`Use for ${name}`);
+    expect(item.dataset.tip).toContain(`Use for ${name}`);
     // keyboard: arrows move, Escape closes
     const W = dom.window as unknown as typeof globalThis;
     doc.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowDown' }));

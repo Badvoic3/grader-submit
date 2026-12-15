@@ -106,7 +106,7 @@ describe('Test view', () => {
 
     post({ head: head({ notice: { id: 4, tone: 'warn', text: 'No example table found in the statement.', action: 'openStatement' } }) });
     expect(box()!.classList.contains('warn')).toBe(true);
-    button('Open statement')!.click();
+    button('Read problem')!.click();
     expect(sent.at(-1)).toEqual({ type: 'noticeAction', id: 4 });
 
     post({ head: head({ notice: { id: 5, tone: 'ok', text: 'Loaded.', action: 'downloadAgain' } }) });
@@ -501,7 +501,7 @@ describe('Test view', () => {
     const { doc, sent, post, button } = boot();
     post({ fresh: true, head: head({ sampleTip: true }), order: ['a'], cases: [kase('a', { source: 'sample' })] });
     expect(doc.querySelector('.notice')!.textContent).toContain('PDF samples can be misread.');
-    button('Open statement')!.click();
+    button('Read problem')!.click();
     expect(sent.at(-1)).toEqual({ type: 'openStatement' });
     button('Dismiss')!.click();
     expect(sent.at(-1)).toEqual({ type: 'dismissTip' });
