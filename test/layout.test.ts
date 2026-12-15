@@ -9,9 +9,15 @@ describe('panel sections setting', () => {
     expect(normalizeSections(undefined)).toEqual([...SECTION_IDS]);
   });
 
-  it('Account is always shown, first (login form, then the ⋯ menu); never twice', () => {
+  it('Account and the current-problem card are always shown; never twice', () => {
     expect(visibleSections(['current', 'problems'])).toEqual(['account', 'current', 'problems']);
     expect(visibleSections(['current', 'account'])).toEqual(['account', 'current']);
+    expect(visibleSections(['problems'])).toEqual(['account', 'current', 'problems']);
     expect(visibleSections([])).toEqual([...SECTION_IDS]);
+  });
+
+  it('the order is fixed (layout A): an older reordered list only hides sections', () => {
+    expect(visibleSections(['problems', 'history', 'result', 'current', 'account'])).toEqual(['account', 'current', 'result', 'history', 'problems']);
+    expect(visibleSections(['trophies', 'result'])).toEqual(['account', 'current', 'result', 'trophies']);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Panel layout (settings `cedtGrader.panel.sections`, `cedtGrader.panel.compact`).
+ * Panel layout (settings `cedtGrader.panel.sections`: which sections to hide; `cedtGrader.panel.compact`).
  * No `vscode` import: the host validates the setting, the webview applies it.
  */
 export const SECTION_IDS = ['account', 'current', 'result', 'history', 'trophies', 'problems'] as const;
@@ -13,7 +13,14 @@ export function normalizeSections(raw: unknown): SectionId[] {
   return out.length ? out : [...SECTION_IDS];
 }
 
-/** What the panel shows: Account always, first (it holds the login form, and logged in, the ⋯ menu). */
+/** Shown whatever the setting says: Account (the login form, then the ⋯ menu) and the current-problem card. */
+const ALWAYS: readonly SectionId[] = ['account', 'current'];
+
+/**
+ * What the panel shows, in the fixed v2 order (layout A): the setting only hides sections.
+ * An order from an older version is read but no longer moves them.
+ */
 export function visibleSections(sections: readonly SectionId[]): SectionId[] {
-  return ['account', ...normalizeSections(sections).filter((id) => id !== 'account')];
+  const chosen = normalizeSections(sections);
+  return SECTION_IDS.filter((id) => ALWAYS.includes(id) || chosen.includes(id));
 }

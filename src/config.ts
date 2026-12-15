@@ -29,7 +29,7 @@ export interface GraderConfig {
   revealResultAfterSubmit: boolean;
   /** File-name pattern for New file / Rename / exact matching (invalid → default, with the reason). */
   fileNamePattern: PatternCheck;
-  /** Panel sections shown, in order (`cedtGrader.panel.sections`). */
+  /** Panel sections not hidden by `cedtGrader.panel.sections` (the order is fixed: `visibleSections`). */
   panelSections: SectionId[];
   /** Compact panel (`cedtGrader.panel.compact`). */
   panelCompact: boolean;

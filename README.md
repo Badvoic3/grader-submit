@@ -16,10 +16,9 @@ Requires **VS Code 1.106 or newer**.
 </p>
 
 1. **Install:** Open **Extensions** (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>), search **Grader Submit** (`Badvoic3.cedt-grader-submit`), and click **Install** (or install a `.vsix` from [Releases](https://github.com/Badvoic3/cedt-grader-vscode/releases/latest)).
-2. **Log in:** The **Grader** panel opens on the **right side** (Secondary Sidebar). Check `Server:` (click **✎** to use another `cafe-grader-web` address), enter your username and password, and click **Log in**.
-3. **Open code:** Open your solution file (e.g. `00_Intro_11.cpp`) or an unzipped package folder. Files named like a problem match automatically; otherwise pick one under **Current problem**.
-4. **Test locally:** Press **Test my code**. With no cases yet, it first gets the grader's test cases (or the statement's samples); then it runs them and opens the **Tests** view beside your code only if a case fails (**Open tests** opens it any time).
-5. **Submit:** Press **Submit to Grader** to grade and see per-test verdicts and your updated counted score.
+2. **Log in:** The **Grader** panel opens on the **right side** (Secondary Sidebar). Enter your username and password and click **Log in** (for another `cafe-grader-web` address, click **Use another server** first).
+3. **Open code:** Open your solution file (e.g. `00_Intro_11.cpp`) or an unzipped package folder. A file named like a problem finds it by itself; otherwise the panel asks "Which problem is … for?".
+4. **Read → Test → Submit:** **Read problem** opens the statement beside your code. **Test my code** gets test cases when you have none (the grader's, or the statement's samples), runs them, and opens the **Tests** view only if a case fails. **Submit** sends the file and shows the result in a sentence, with your score updated.
 
 **Documentation:** [**User Guide (`USERGUIDE.md`)**](USERGUIDE.md) · [**Developer Guide (`DEVGUIDE.md`)**](DEVGUIDE.md) · [**Support (`SUPPORT.md`)**](SUPPORT.md) · [**Changelog (`CHANGELOG.md`)**](CHANGELOG.md)
 
@@ -27,9 +26,10 @@ Requires **VS Code 1.106 or newer**.
 
 **A fast, zero-clutter VS Code workflow for [cafe-grader-web](https://github.com/nattee/cafe-grader-web) servers — match problems, read PDF statements, run local test cases, and submit code from one sidebar.**
 
-- **Built-in local test runner** — Download grader test cases or extract sample cases directly from the statement PDF, compile and run locally with side-by-side diffs, and keep your project folder 100% clean.
-- **Instant problem matching & Folder Mode** — Files and multi-file packages (`main.cpp` + `student.h`) match automatically by file or folder name, including at the workspace root or outside a workspace.
-- **Live scores, verdicts & Explorer badges** — Track your counted score (after hint/AI penalties), per-test verdicts, past submission diffs, Explorer file badges, and optional full-score celebrations.
+- **Simple by default** — One card for the file you have open: your score, **Read problem**, **Test my code** and **Submit**. Everything else waits in the **⋯** menu or in folded sections.
+- **Built-in local test runner** — Gets the grader's test cases or reads the samples from the statement PDF, compiles and runs locally with side-by-side diffs, and keeps your project folder 100% clean.
+- **Finds the problem for you** — Files and multi-file packages (`main.cpp` + `student.h`) find their problem by file or folder name, including at the workspace root or outside a workspace.
+- **Scores you can trust** — Your score is the one that counts (your best, after hint/AI penalties), with the result in plain words, past submissions to compare, Explorer badges, and optional full-score celebrations.
 
 > **Note:** This is an unofficial developer workflow extension. It is not made by the grader's maintainers.
 
@@ -40,13 +40,13 @@ Requires **VS Code 1.106 or newer**.
 </p>
 
 <p align="center">
-  <img src="media/readme/panel.png" width="260" alt="The Grader Submit panel in VS Code showing Account, Current problem with a counted score of 90 / 100, Result with per-test verdict tiles, History, and the Problems list">
+  <img src="media/readme/panel.png" width="260" alt="The Grader Submit panel in VS Code: the account line with its ⋯ menu, the current-problem card with a score of 71, the last result as a sentence, and folded Past submissions, Trophies and All problems">
   &nbsp;&nbsp;
-  <img src="media/readme/current.png" width="260" alt="Current problem section showing 00_Intro_11.cpp matched by file name, counted score 90 / 100, side-by-side Load test cases and Load samples buttons, Run tests, Open tests, and Submit to Grader">
+  <img src="media/readme/current.png" width="260" alt="The current-problem card: 00_Intro_11.cpp is for 00_Intro_11, a big score of 71 with 3 tries, one tile per test, On your computer 3 of 4 passed, Read problem and Test my code side by side, and Submit">
   &nbsp;&nbsp;
   <img src="media/readme/tests.png" width="260" alt="Built-in Tests split view showing 3 / 4 passed, Run all, Load test cases, Load samples, and an expanded Wrong Answer test case with inline Expected vs Actual diff">
   <br>
-  <em>Left: Full Grader panel. Center: Current problem section. Right: Built-in Tests split view with inline diffs.</em>
+  <em>Left: The Grader panel as it opens. Center: The current-problem card. Right: Built-in Tests split view with inline diffs.</em>
 </p>
 
 ---
@@ -56,34 +56,34 @@ Requires **VS Code 1.106 or newer**.
 | Feature | How It Works | Behavior / Shortcut |
 |---|---|---|
 | **Secondary Sidebar Panel** | Opens on the right side by default so your file Explorer stays visible on the left. | Drag the **Grader** header to move it anywhere; your placement is kept. In Cursor, it opens on the left. Controlled by `cedtGrader.panel.openOnStartup`. |
-| **Account & Server Check** | Connects to `cedt-grader.nattee.net` by default or any compatible `cafe-grader-web` server. | Click **✎** on the `Server:` line before logging in to verify and switch servers, or click the **🌐** icon when logged in to open the website. |
-| **Problem Matching** | Matches by your saved choice, exact file name, folder name, or a similarity suggestion. | Links are stored in VS Code's hidden storage (never littering your workspace). Click **✕** to unlink or **Auto-detect** to match again. |
-| **Built-in Test Runner** | Compiles and runs `C++`, `C`, `Python`, `Java`, `Rust`, `Go`, `Haskell`, `Ruby`, `Pascal`, and `PHP` locally. | **Test my code** gets the grader's cases (or reads the PDF example table) when you have none, then runs them. The **Tests** split view shows diffs and holds custom cases. |
-| **Folder Mode & Packages** | Links a multi-file folder (`main.cpp` + `student.h`) to one problem, including at the workspace root. | Automatically detects **Submits** (`student.h`) and **Runs** (`main.cpp`). **Download attachment** unpacks zip packages safely into a new linked folder. |
-| **PDF Statements** | Renders problem PDFs (or Markdown descriptions) in a locked split tab beside your code. | Zoom, search (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>F</kbd>), and auto-follow the active file (`cedtGrader.statementFollowsFile`). Cached on disk for offline reading. |
-| **Result & History** | Shows live grading status, per-test verdict tiles, group boxes, runtime, peak memory, and compiler output. | Expand any past submission in **History** for **Open this version** or **Compare with current file** in a VS Code diff editor. |
-| **Problems & Filters** | Virtualized list of all course problems with counted scores, status tabs, 3-state topic pills, and tag filters. | Click a problem row to jump to its linked file, create a new file (`cedtGrader.fileNamePattern`), or download its attachment. |
-| **Explorer Badges** | Decorates linked files and package folders in the Explorer and editor tabs. | Shows counted score (`✓`, `0`–`99`, `–`) or 2-letter topic tag (`cedtGrader.explorer.badge`) with status/tag colours (`cedtGrader.explorer.colors`). |
+| **Account & ⋯ Menu** | Connects to `cedt-grader.nattee.net` by default or any compatible `cafe-grader-web` server. | Logged out, **Use another server** checks an address before your password is sent. Logged in, the account is one line; its **⋯** menu holds the problem's actions, Refresh, the grader website, Settings, help and **Log out**. |
+| **Finding the Problem** | Uses your own choice, the exact file name, the folder name, or a close guess ("looks like" with **Yes, that one** / **Choose another**). | Links are stored in VS Code's hidden storage (never littering your workspace). **⋯ → Forget the problem** unlinks; **Find the problem for me** looks again. |
+| **Built-in Test Runner** | Compiles and runs `C++`, `C`, `Python`, `Java`, `Rust`, `Go`, `Haskell`, `Ruby`, `Pascal`, and `PHP` locally. | **Test my code** gets the grader's cases (or reads the PDF example table) when you have none, then runs them; **On your computer** shows one bar per case. The **Tests** split view shows diffs and holds custom cases. |
+| **Folder Mode & Packages** | Links a multi-file folder (`main.cpp` + `student.h`) to one problem, including at the workspace root. | One line says what happens: "Sends student.h · runs it with main.cpp". **Download attachment** unpacks zip packages safely into a new linked folder. |
+| **PDF Statements** | **Read problem** renders problem PDFs (or Markdown descriptions) in a locked split tab beside your code. | Zoom, search (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>F</kbd>), and auto-follow the active file (`cedtGrader.statementFollowsFile`). Cached on disk for offline reading. |
+| **Result & Past Submissions** | The last result reads as a sentence: the score, how many tests passed, the failing tests in plain words (too slow, wrong answer…), and how your score changed. | **Details** shows one tile per test. Open any entry in **Past submissions** for **Open this version** or **Compare with current file** in a VS Code diff editor. |
+| **All Problems & Filter** | Folded list of every problem with your score, status choices **All / Not done / In progress / Done**, search and sort. | One **Filter** button holds the 3-state topic pills and the tags. Click a row to jump to its file, create a new file (`cedtGrader.fileNamePattern`), or download its attachment. |
+| **Explorer Badges** | Decorates linked files and package folders in the Explorer and editor tabs. | Shows your score (`✓`, `0`–`99`, `–`) or 2-letter topic tag (`cedtGrader.explorer.badge`) with status/tag colours (`cedtGrader.explorer.colors`). |
 | **Celebrations, Trophies & Breaks** | Optional QoL extras (`cedtGrader.fun.*`) that never steal focus or delay grading. | Confetti + ring celebration on first full score, **Trophies** progress section, and a gentle break reminder with 5 interactive code scenes. |
 
 <p align="center">
-  <img src="media/readme/result.png" width="320" alt="Result section with the Reading the results legend open, showing one tile per test, a dashed group box, score 71 / 100, and Counted score improved: 40 to 71">
+  <img src="media/readme/result.png" width="320" alt="The last result as a sentence: Last submit, 5 min ago, 71 with 5 of 7 tests passed, the failing tests in plain words, how the score improved, and Details open with one tile per test, a dashed group box and the Reading the results legend">
   &nbsp;&nbsp;
-  <img src="media/readme/folder-mode.png" width="320" alt="Current problem in Folder Mode showing student.h open, Submits Automatic: student.h, Runs Automatic: main.cpp, Load test cases, Load samples, Run tests, and Submit to Grader">
+  <img src="media/readme/folder-mode.png" width="320" alt="The current-problem card in Folder Mode for student.h: one line saying Sends student.h, runs it with main.cpp, with Change, above Read problem, Test my code and Submit">
   <br>
-  <em>Left: Per-test verdicts and grouped test scoring under Result. Right: Folder Mode with automatic Submits and Runs detection.</em>
+  <em>Left: The last result in plain words, with Details open. Right: Folder Mode in one line.</em>
 </p>
 
 <p align="center">
-  <img src="media/readme/history.png" width="320" alt="History section with submission 3 expanded, showing per-test score, runtime, memory, and buttons to Open this version or Compare with current file">
+  <img src="media/readme/history.png" width="320" alt="Past submissions with try 3 open, showing per-test score, runtime, memory, and buttons to Open this version or Compare with current file">
   &nbsp;&nbsp;
-  <img src="media/readme/problems.png" width="320" alt="Problems section showing status filter tabs, search box, sort button, 3-state topic pills, Tags dropdown, and problem rows with counted scores">
+  <img src="media/readme/problems.png" width="320" alt="All problems with the status choices All, Not done, In progress and Done, the search box, the Filter panel open with topic pills and tags, and problem rows with scores">
   <br>
-  <em>Left: Submission history with 1-click diffing against your open file. Right: Problems list with status, topic, and tag filters.</em>
+  <em>Left: Past submissions with 1-click diffing against your open file. Right: All problems with the Filter panel open.</em>
 </p>
 
 <p align="center">
-  <img src="media/readme/explorer.png" width="320" alt="VS Code Explorer sidebar showing linked source files and a package folder with counted score badges and status colours">
+  <img src="media/readme/explorer.png" width="320" alt="VS Code Explorer sidebar showing linked source files and a package folder with score badges and status colours">
   &nbsp;&nbsp;
   <img src="media/readme/trophies.png" width="320" alt="Trophies section showing first 100s count, day streak with best streak, completed topics, and per-topic progress bars">
   <br>
@@ -119,13 +119,13 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 | `cedtGrader.baseUrl` | `https://cedt-grader.nattee.net` | Base URL of the `cafe-grader-web` server (User Settings only, so a workspace cannot redirect your password). |
 | `cedtGrader.username` | `""` | Your grader username (password is stored in OS keychain via VS Code `SecretStorage`). |
 | `cedtGrader.panel.openOnStartup` | `true` | Open the Grader panel automatically when a window starts while keeping focus in your editor. |
-| `cedtGrader.panel.sections` | all 6 | Sections shown and their order: `account`, `current`, `result`, `history`, `trophies`, `problems`. **Account** always appears while logged out. |
+| `cedtGrader.panel.sections` | all 6 | Sections to show: `account`, `current`, `result`, `history`, `trophies`, `problems`. Remove one to hide it. **Account** and the current-problem card are always shown, and the order is fixed. |
 | `cedtGrader.panel.look` | `subtle` | Visual style across the panel, Test view, and statement viewer: `subtle` (short animations, sticky headers, raised cards, frosted menus/tooltips) or `plain`. |
-| `cedtGrader.panel.compact` | `false` | Tighter spacing, single-line counted score and problem rows, and smaller verdict tiles. |
+| `cedtGrader.panel.compact` | `false` | Tighter spacing, a smaller score, one-line problem rows, and smaller result tiles. |
 | `cedtGrader.panel.topicClickOrder` | `showFirst` | First click on a topic pill: `showFirst` (show only → hide → off) or `hideFirst` (hide → show only → off). |
 | `cedtGrader.confirmBeforeSubmit` | `true` | Ask once before submitting an auto-matched file; submitting saves the match as your choice. |
 | `cedtGrader.saveBeforeSubmit` | `true` | Save dirty files to disk before submitting so format-on-save runs first. |
-| `cedtGrader.revealResultAfterSubmit` | `true` | Open and scroll to **Result** when grading finishes without stealing editor focus. |
+| `cedtGrader.revealResultAfterSubmit` | `true` | Scroll the panel to the **Result** when grading finishes, without stealing editor focus. |
 | `cedtGrader.pollIntervalSeconds` | `5` | Seconds between grading checks (minimum `3`, stops after 3 minutes). |
 | `cedtGrader.statementBeside` | `true` | Open problem statements in an editor group beside your code. |
 | `cedtGrader.statementFollowsFile` | `true` | Switch an open statement tab to match the active source file's problem. |
@@ -164,7 +164,7 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 | `Grader: Rename File to Match the Problem` | `cedtGrader.renameFileToProblem` | Rename the active file using `cedtGrader.fileNamePattern`. |
 | `Grader: Switch Between Linking This File and the Whole Folder` | `cedtGrader.toggleFolderMode` | Toggle Folder Mode on or off for the current folder. |
 | `Grader: Download Problem Attachment` | `cedtGrader.downloadAttachment` | Download and unpack the problem's template file or zip package. |
-| `Grader: Open Problem Statement` | `cedtGrader.openStatement` | Open the problem statement PDF / Markdown tab beside your code. |
+| `Grader: Open Problem Statement` | `cedtGrader.openStatement` | Open the problem statement PDF / Markdown tab beside your code (the panel's **Read problem**). |
 | `Grader: Show Last Result` | `cedtGrader.showLastResult` | Reveal the latest submission result in the panel. |
 | `Grader: Reload Problem List` / `Reload Submission History` | `cedtGrader.refreshProblems` / `cedtGrader.refreshHistory` | Force-refresh the problem list or current problem's submission history. |
 | `Grader: Take a Break` | `cedtGrader.takeBreak` | Open the 5-minute interactive break tab with the scene chosen in `cedtGrader.fun.breakScene`. |
@@ -182,7 +182,7 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 
 <br>
 
-- **Counted score:** Shows your best submission out of `100` minus hint/AI-assist penalties (or uncapped raw points on raw-sum problems). Your instructor's final grading rules may differ.
+- **Your score:** The score that counts: your best submission out of `100` minus hint/AI-assist penalties (or uncapped raw points on raw-sum problems). Your instructor's final grading rules may differ.
 - **Exams:** If a problem list appears to be an exam, the extension warns you before submitting (**Open in Browser** / **Submit Anyway**). Always check with your instructor before using an extension during an exam.
 - **Privacy & credentials:** Passwords and tokens are stored in your OS keychain (`SecretStorage`), never in settings or logs. Requests go only to `cedtGrader.baseUrl` (cross-origin redirects are blocked), and nothing is fetched while the panel is hidden.
 - **Storage & uninstalling:** Statements, test cases, and file links live in VS Code's `globalStorageUri`; compiled test binaries live in `<os.tmpdir()>/cedt-grader-bin/`. Run **Grader: Clear Cached Data…** before uninstalling if you want to remove all cached data and keychain credentials.
@@ -193,22 +193,22 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 
 ## Troubleshooting
 
-The panel links here from the logged-out **Account** section, the connection banner, and the panel's **⋯** menu (**Grader: Troubleshooting**). For detailed help and issue reporting, see [**`USERGUIDE.md#troubleshooting`**](USERGUIDE.md#troubleshooting) and [**`SUPPORT.md`**](SUPPORT.md).
+The panel links here from the login form, the connection banner, and the panel's **⋯** menu (**Grader: Troubleshooting**). For detailed help and issue reporting, see [**`USERGUIDE.md#troubleshooting`**](USERGUIDE.md#troubleshooting) and [**`SUPPORT.md`**](SUPPORT.md).
 
 <p align="center">
-  <img src="media/readme/banner.png" width="320" alt="Connection banner showing No internet connection with a Retry button and Troubleshooting link, while cached History remains visible below">
+  <img src="media/readme/banner.png" width="320" alt="Connection banner showing No internet connection with a Retry button and Troubleshooting link, while the saved Past submissions stay visible below">
   &nbsp;&nbsp;
-  <img src="media/readme/notice.png" width="320" alt="Current problem section showing the duplicate-files notice when two files in the workspace match the same problem, with Show and Dismiss buttons">
+  <img src="media/readme/notice.png" width="320" alt="The current-problem card showing the notice that two files are for the same problem, with Show the files and Dismiss buttons">
   <br>
-  <em>Left: Offline banner keeping cached data accessible. Right: Notice when multiple files link to the same problem.</em>
+  <em>Left: Offline banner keeping cached data accessible. Right: Notice when two files are for the same problem (also under **⋯ → Other files for this problem**).</em>
 </p>
 
 | Problem | Cause & Fix |
 |---|---|
-| **Cannot log in (`Wrong username or password` / `Too many failed login attempts` / `refused`)** | Verify your credentials on the grader website. After repeated failures, the server blocks logins for a few minutes — wait before retrying. If using another server, click **✎** next to `Server:` in **Account** (or set `cedtGrader.baseUrl` in User Settings). |
-| **`This address isn't a supported grader`** | The server check in **Account** verifies that the URL responds like a `cafe-grader-web` instance. Check for typos or click **Use the default server**. |
+| **Cannot log in (`Wrong username or password` / `Too many failed login attempts` / `refused`)** | Verify your credentials on the grader website. After repeated failures, the server blocks logins for a few minutes — wait before retrying. If using another server, click **Use another server** under **Log in** (or set `cedtGrader.baseUrl` in User Settings). |
+| **`This address isn't a supported grader`** | The server check under **Use another server** verifies that the URL responds like a `cafe-grader-web` instance. Check for typos or click **Use the default server**. |
 | **`The grader … sent the request on to another address`** | For security, redirects to a different host are blocked. If the grader moved to a new domain, update `cedtGrader.baseUrl` in User Settings. |
-| **Wrong problem matched (or no problem matched)** | Click the problem box under **Current problem** to pick the right one (saved as **Chosen by you**), or click **✕** to unlink / stop auto-matching. |
+| **Wrong problem found (or none)** | Click the problem box under "`<file>` is for" to pick the right one (saved as your choice), or use **⋯ → Forget the problem** to stop it being found by its name. |
 | **`Test my code` says compiler not found or times out** | Install the compiler for your language (`g++`, `gcc`, `python3`, `javac`, `rustc`, `go`, `ghc`, `ruby`, `fpc`, `php`) or set its full path in `cedtGrader.runner.compilerPaths`. |
 | **`Load samples` misses or misreads a PDF table** | Sample extraction reads selectable text inside ruled tables. Scanned PDFs or unusual layouts may be skipped or misread — check the cases in the **Tests** view or edit/add custom cases with **+ Add case**. |
 | **Where is the Grader icon?** | In VS Code 1.106+, the **Grader** panel opens in the **Secondary Sidebar** on the right (run **Grader: Show Panel** from the Command Palette if hidden). Drag the **Grader** header to the left Activity Bar if you prefer it on the left. |

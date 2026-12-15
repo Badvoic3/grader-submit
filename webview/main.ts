@@ -51,7 +51,7 @@ function problemsKey(s: ViewState): string {
   return JSON.stringify([{ ...s.problems, items: s.problems.items.length }, problemHits(s).length, ui.filter, s.attachment]);
 }
 
-/** Panel layout settings: which sections, in which order, and compact mode. */
+/** Panel layout settings: which sections (fixed order) and compact mode. */
 let compactOn = false;
 let sectionOrderKey = '';
 function applyLayout(s: ViewState): void {

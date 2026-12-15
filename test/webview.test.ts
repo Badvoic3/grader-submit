@@ -628,15 +628,16 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(result.open).toBe(true);
   });
 
-  it('layout: sections hidden and reordered by the setting; Account always first; compact class', () => {
+  it('layout: the setting only hides sections (fixed order); Account and Current problem always shown; compact class', () => {
     const { doc, post } = boot();
     const order = () => [...doc.querySelectorAll<HTMLElement>('#app > details.section')].filter((d) => !d.hidden).map((d) => d.id);
     post(loggedIn);
     expect(order()).toEqual(['sec-account', 'sec-current', 'sec-result', 'sec-history', 'sec-problems']);
+    // A reordered list from an older version: only hides History, the order stays.
     post({ ...loggedIn, layout: { sections: ['current', 'problems', 'result'], compact: false, look: PLAIN_LOOK } });
-    expect(order()).toEqual(['sec-account', 'sec-current', 'sec-problems', 'sec-result']);
+    expect(order()).toEqual(['sec-account', 'sec-current', 'sec-result', 'sec-problems']);
     expect(doc.querySelector<HTMLElement>('#sec-history')!.hidden).toBe(true);
-    post({ ...base, layout: { sections: ['current', 'problems'], compact: false, look: PLAIN_LOOK } });
+    post({ ...base, layout: { sections: ['problems'], compact: false, look: PLAIN_LOOK } });
     expect(order()).toEqual(['sec-account', 'sec-current', 'sec-problems']);
     expect(doc.body.classList.contains('compact')).toBe(false);
     post({ ...loggedIn, layout: { sections: ['account', 'current', 'result', 'history', 'problems'], compact: true, look: PLAIN_LOOK } });
@@ -1427,7 +1428,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.querySelector<HTMLElement>('.prompt')!.hidden).toBe(true);
   });
 
-  it('a question about submitting is shown right above the Submit button (at the top only when Current problem is hidden)', () => {
+  it('a question about submitting is shown right above the Submit button (the setting cannot hide Current problem)', () => {
     const { doc, sent, post } = boot();
     const q = {
       id: 9,
@@ -1446,12 +1447,10 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sent.at(-1)).toEqual({ type: 'promptAnswer', id: 9, button: 'open' });
     post({ ...loggedIn, prompt: null });
     expect(doc.querySelector('#submit-prompt')).toBeNull();
-    // Current problem hidden by the layout: the question goes to the top.
+    // Current problem left out of the setting: still shown, so the question stays above Submit.
     post({ ...loggedIn, layout: { sections: ['account', 'result', 'history', 'problems'], compact: false, look: PLAIN_LOOK }, prompt: q });
-    expect(doc.querySelector('#submit-prompt')).toBeNull();
-    const bar = doc.querySelector<HTMLElement>('.prompt')!;
-    expect(bar.hidden).toBe(false);
-    expect(bar.textContent).toContain('Which file do you submit');
+    expect(doc.querySelector('#sec-current #submit-prompt')!.textContent).toContain('Which file do you submit');
+    expect(doc.querySelector<HTMLElement>('.prompt:not(#submit-prompt)')!.hidden).toBe(true);
   });
 
   it('Result has no Resubmit button (Submit to Grader is the one way to submit)', () => {
