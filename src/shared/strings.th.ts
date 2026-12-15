@@ -17,7 +17,7 @@ import type { Strings } from './strings';
  * Everything else was reviewed at checkpoint B (2026-11-03). Add keys here
  * when a new text is translated without review.
  */
-export const TH_REVIEW: readonly string[] = [];
+export const TH_REVIEW: readonly string[] = ['W.lastSubmit', 'W.lastSubmitAgo', 'W.andMore', 'W.details'];
 
 export const TH_HOW_LINKED: Strings['HOW_LINKED'] = {
   chosen: 'คุณเลือกเอง',
@@ -429,6 +429,10 @@ export const TH_W: Strings['W'] = {
   tries: (n: number) => `ส่ง ${n} ครั้ง`,
   readProblem: 'อ่านโจทย์',
   onYourComputer: 'ทดสอบบนเครื่อง',
+  lastSubmit: 'ส่งล่าสุด',
+  lastSubmitAgo: (when: string | number) => `ส่งล่าสุด ${when}`,
+  andMore: (n: number) => `และอีก ${n} เคสในรายละเอียด`,
+  details: 'รายละเอียด',
   countedTests: (passed: number, total: number) => `การส่งที่นับคะแนนผ่าน ${passed} จาก ${total} เคส`,
   submitAs: (lang: string | number) => `ส่งไฟล์เป็นภาษา ${lang}`,
   sends: (file: string | number) => `ส่ง ${file}`,
@@ -472,7 +476,6 @@ export const TH_W: Strings['W'] = {
   legendBox: 'กรอบเส้นประ = กลุ่มเคสที่คิดคะแนนร่วมกัน',
   legendTiles: '1 ช่องแทน 1 test case เรียงตามลำดับ เคสในกรอบเดียวกันจะคิดคะแนนร่วมกัน หากไม่ผ่านแม้แต่ช่องเดียวจะไม่ได้คะแนนทั้งกรอบ',
   legendHover: 'ชี้ที่ช่องหรือกรอบเพื่อดูรายละเอียด',
-  noResultYet: 'ยังไม่ได้ส่งไฟล์นี้ในเซสชันนี้',
   attempt: (number) => `ครั้งที่ ${number}`,
   grading: 'กำลังตรวจ…',
   compilerMessage: 'ข้อความจากคอมไพเลอร์',

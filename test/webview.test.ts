@@ -110,6 +110,11 @@ const withAttachment = (extra: Partial<ViewState> = {}): ViewState => ({
 });
 const row = (doc: Document, i: number) => doc.querySelectorAll('#sec-problems .problem-row:not([hidden])')[i];
 const header = (doc: Document) => doc.querySelector('#sec-current .problem-field')!;
+/** Opens the Result's Details (the tiles and the legend live there in layout A). */
+const resultDetails = (doc: Document) => {
+  const d = doc.querySelector<HTMLButtonElement>('#sec-result .disclosure');
+  if (d?.getAttribute('aria-expanded') === 'false') d.click();
+};
 /** An item of the open menu, by its full label. */
 const item = (doc: Document, label: string) => [...doc.querySelectorAll<HTMLButtonElement>('.context-menu .menu-item')].find((b) => b.getAttribute('aria-label') === label);
 
@@ -158,7 +163,8 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post({ ...loggedIn, languages: { ...loggedIn.languages, selectedId: null } });
     expect([...doc.querySelectorAll('#lang option')].map((o) => o.textContent)).toEqual(['Choose language…', 'C', 'C++']);
     post(loggedIn);
-    const tiles = [...doc.querySelectorAll('.strip .tile')];
+    resultDetails(doc);
+    const tiles = [...doc.querySelectorAll('#sec-result .strip .tile')];
     expect(tiles.map((t) => t.getAttribute('data-tip'))).toEqual([
       'Test 1 of 4: Correct', 'Test 2 of 4: Correct', 'Test 3 of 4: Wrong Answer', 'Test 4 of 4: <b>Mystery</b>',
     ]);
@@ -216,7 +222,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.querySelector('#sec-result .score')).not.toBeNull();
     post({ ...loggedIn, file: { path: 'b.cpp', name: 'b.cpp', languageGuess: 'C++', supported: true, renameTo: null }, result: null, gradingElsewhere: '00_Intro_11' });
     expect(doc.querySelector('#sec-result .score')).toBeNull();
-    expect(doc.querySelector('#sec-result')!.textContent).toContain('Nothing submitted from this file yet');
+    expect(doc.querySelector('#sec-result')!.classList.contains('empty')).toBe(true); // nothing to show: no Result at all
     expect(doc.querySelector('#sec-current')!.textContent).toContain('Grading 00_Intro_11 for another file');
   });
 
@@ -709,6 +715,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
       { index: 3, ok: true, kind: 'correct', label: 'Test 3 of 3: Correct' },
     ];
     post({ ...loggedIn, result: { ...loggedIn.result!, verdicts } });
+    resultDetails(doc);
     const box = doc.querySelector('#sec-result .tile-group')!;
     expect(box.getAttribute('data-tip')).toBe('Group 1 of 1: 1/2 passed. Tests in a box are scored together — the box earns the lowest score inside it.');
     expect(box.querySelectorAll('.tile')).toHaveLength(2);
@@ -847,6 +854,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
         result: { ...loggedIn.result!, verdicts },
         history: { ...loggedIn.history, items: [{ ...loggedIn.history.items[0], verdicts }] },
       });
+      resultDetails(doc);
       expect(doc.querySelectorAll('#sec-result .strip .tile')).toHaveLength(n);
       const groups = doc.querySelectorAll('#sec-result .strip > .tile-group');
       expect(groups).toHaveLength(2); // one element per group: never split
@@ -1494,6 +1502,37 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.querySelector('#sec-current .notice.linked')).not.toBeNull();
   });
 
+  it('layout A result: "Last submit, <when>", the score and how many tests passed, the failing tests by name, Details for the rest', () => {
+    const { doc, post } = boot();
+    post(loggedIn);
+    const sec = doc.querySelector('#sec-result')!;
+    expect(sec.querySelector('.result-when')!.textContent).toMatch(/^Last submit, /);
+    expect(sec.querySelector('.result-headline')!.textContent).toBe('70 / 1002 of 4 tests passed');
+    // Failing tests: number and word, at most three; the rest are counted.
+    expect([...sec.querySelectorAll('.why li')].map((li) => li.textContent)).toEqual(['3Wrong Answer', '4<b>Mystery</b>']); // an unknown kind: the grader's own word, as text
+    const many = Array.from({ length: 6 }, (_, i) => ({ index: i + 1, ok: i === 0, kind: 'wrong', label: `Test ${i + 1} of 6: Wrong Answer` }));
+    post({ ...loggedIn, result: { ...loggedIn.result!, verdicts: many } });
+    expect([...sec.querySelectorAll('.why li')].map((li) => li.textContent)).toEqual(['2Wrong Answer', '3Wrong Answer', '4Wrong Answer', 'and 2 more in Details']);
+    // Details: closed at first; then the tiles, the attempt and the submission's page.
+    const d = sec.querySelector<HTMLButtonElement>('.disclosure')!;
+    expect(d.getAttribute('aria-expanded')).toBe('false');
+    expect(sec.querySelector('.strip')).toBeNull();
+    d.click();
+    expect(sec.querySelector('.disclosure')!.getAttribute('aria-expanded')).toBe('true');
+    expect(sec.querySelectorAll('.strip .tile')).toHaveLength(6);
+    expect(sec.querySelector('.result-details')!.textContent).toContain('Attempt 3');
+    expect(sec.querySelector('.result-details')!.textContent).toContain('#2460977');
+  });
+
+  it('layout A: Past submissions is folded by default and shows how many there are', () => {
+    const { doc, post } = boot();
+    post(loggedIn);
+    const h = doc.querySelector<HTMLDetailsElement>('#sec-history')!;
+    expect(h.open).toBe(false);
+    expect(h.querySelector('summary .section-title')!.textContent).toBe('Past submissions');
+    expect(h.querySelector('summary .section-count')!.textContent).toBe(String(loggedIn.history.items.length));
+  });
+
   it('a file with no problem: "Which problem is <file> for?", the picker and Find it for me', () => {
     const { doc, sent, post } = boot();
     post({ ...loggedIn, problem: null, notLinked: true });
@@ -1712,7 +1751,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     it('plays once per id: ring, confetti, ribbon, then the trophy toast; later renders keep only the ring and the ribbon', async () => {
       const { doc, post, saved } = boot();
       post({ ...full, celebrate: party(1) });
-      const row = doc.querySelector('#sec-result .score-row')!;
+      const row = doc.querySelector('#sec-result .result-headline')!;
       expect(row.classList.contains('fun-play')).toBe(true);
       expect(row.querySelector('.fun-ring')).not.toBeNull();
       expect(row.querySelector('.fun-ribbon')!.textContent).toBe('First 100!');
@@ -1722,7 +1761,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
       // A re-render (legend opened, history arrived…) doesn't play it again.
       post({ ...full, celebrate: party(1), history: { ...full.history, loading: true } });
       post({ ...full, celebrate: party(1), result: { ...full.result!, improvement: 'Counted score improved: 70 → 100.' } });
-      const again = doc.querySelector('#sec-result .score-row')!;
+      const again = doc.querySelector('#sec-result .result-headline')!;
       expect(again.classList.contains('fun-play')).toBe(false);
       expect(again.querySelector('.fun-ribbon')).not.toBeNull();
       // Another submission's card has none.

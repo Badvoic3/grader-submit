@@ -828,3 +828,20 @@ body.vscode-high-contrast.fx .score-card, body.vscode-high-contrast.fx .segmente
 @media (max-width: 279px) { .loop { grid-template-columns: 1fr; } }
 body.compact .score-block > .score { font-size: 28px; }
 body.compact .card-strip > .tile { height: 16px; line-height: 16px; }
+
+/* ------------------------------------------- layout A: the result, the folded sections */
+#sec-result > summary { display: none; }
+#sec-result.empty { display: none; }
+.section-count { margin-left: 6px; font-weight: 400; color: var(--muted); text-transform: none; }
+.section-count:empty { display: none; }
+.result-headline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.result-headline > .score { font-size: 16px; font-weight: 700; }
+.improvement { color: var(--ok); margin: 0; }
+.why { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.why li { display: flex; gap: 6px; align-items: baseline; }
+.why .n { min-width: 16px; text-align: right; font-size: 11px; color: var(--muted); }
+.why .v-text-wrong, .why .v-text-crash, .why .v-text-unknown_error, .why .v-text-grader_error { color: var(--bad); }
+.why .v-text-time_limit, .why .v-text-memory_limit, .why .v-text-partial { color: var(--warn); }
+.disclosure { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; }
+.disclosure .codicon { font-size: 14px; }
+.result-details { display: flex; flex-direction: column; gap: var(--gap); }

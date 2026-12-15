@@ -18,7 +18,7 @@ import { renderTrophies, sTrophies } from './panel/celebrate';
 import { closePicker, openPicker, pickerList, pickerOpen, pickerSearch, renderCurrent, renderPickerList, sCurrent } from './panel/current';
 import { renderHistory, sHistory } from './panel/history';
 import { lastRowClickAt, problemFilter, problemHits, problemList, renderProblems, sProblems, syncProblemList } from './panel/problems';
-import { renderResult, sResult } from './panel/result';
+import { renderResult, resultDetailsOpen, resultKey, sResult } from './panel/result';
 import { app, hooks, saveUi, section, send, setState, state, tooltip, ui } from './panel/shared';
 import { legendOpen } from './panel/verdicts';
 
@@ -41,7 +41,7 @@ function sectionKeys(s: ViewState): Record<string, string> {
     prompt: j([s.prompt, promptNearSubmit(s)]),
     account: j([s.account, s.baseUrl, showLoginForm]),
     current: j([promptNearSubmit(s) ? s.prompt : null, s.notLinked, s.linkedNotice, s.linkedFiles, s.file, s.problem, s.languages, s.submit, s.matching, s.testcases, s.gradingElsewhere, s.folder, s.folderMode, s.attachment, s.runTests, pickerOpen, pickerOpen ? s.problems : s.problems.loaded]),
-    result: j([s.result, s.celebrate ?? null, legendOpen === 'result', s.problem?.score.rawSum]),
+    result: j([s.result, s.celebrate ?? null, legendOpen === 'result', s.problem?.score.rawSum, resultKey(s), resultDetailsOpen]),
     trophies: j(s.trophies ?? null),
     history: j([pid, s.history, legendOpen === 'history', s.problem?.score.rawSum]),
     problems: problemsKey(s),

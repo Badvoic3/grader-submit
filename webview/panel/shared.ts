@@ -277,10 +277,12 @@ export const app = document.getElementById('app')!;
 
 export function section(id: string, title: string, actions: HTMLElement[] = [], collapsedByDefault = false) {
   const body = el('div', { class: 'section-body' });
+  /** A number after the title ("Past submissions 3"); empty hides it. */
+  const count = el('span', { class: 'section-count' });
   const details = el(
     'details',
     { class: 'section', id: `sec-${id}`, open: !(ui.collapsed[id] ?? collapsedByDefault) },
-    el('summary', {}, icon('chevron-right', 'chev'), el('span', { class: 'section-title' }, title), el('span', { class: 'section-actions' }, ...actions)),
+    el('summary', {}, icon('chevron-right', 'chev'), el('span', { class: 'section-title' }, title), count, el('span', { class: 'section-actions' }, ...actions)),
     body,
   );
   details.addEventListener('toggle', () => {
@@ -288,7 +290,7 @@ export function section(id: string, title: string, actions: HTMLElement[] = [], 
     saveUi();
   });
   for (const a of actions) a.addEventListener('click', (e) => e.preventDefault());
-  return { details, body };
+  return { details, body, count };
 }
 
 export let state: ViewState | null = null;

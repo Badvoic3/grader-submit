@@ -11,6 +11,8 @@
 - **Read problem** and **Test my code** sit side by side above **Submit** (**Open tests** is also in the ⋯ menu). The card has no section header.
 - **The language dropdown shows only when it's needed** (nothing chosen yet); otherwise **Change language…** is in the ⋯ menu and Submit's tooltip names the language.
 - **Folder mode is one line:** "Sends student.h · runs it with main.cpp · Change"; Change shows the two dropdowns.
+- **The last result reads as a sentence:** "Last submit, 2 min ago", the score and how many tests passed, the first three failing tests by number and name, and how the counted score changed. **Details** opens the per-test tiles (with the legend), the attempt number and the submission's page. With no result there is no Result block at all.
+- **Past submissions** (was History) is folded by default under the card and shows how many there are; opening it is remembered.
 - **Other files for this problem** moved from a notice on the card to the ⋯ menu; **Rename file to match the problem** is in the menus only.
 - The view's title bar keeps only its own **⋯** (Clear cached data, How to use, Troubleshooting); Show last result, Refresh and Settings icons are gone from it (Refresh and Settings are in the panel's menu; **Grader: Show Last Result** is in the Command Palette).
 

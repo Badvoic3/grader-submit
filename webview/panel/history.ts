@@ -13,10 +13,11 @@ export const historyHelp = iconButton('question', W.readingTheResults, () => {
   hooks.forceRender();
 });
 historyHelp.setAttribute('aria-expanded', 'false');
+// Layout A: folded by default under the card ("Past submissions 3"); a choice to open it is remembered.
 export const sHistory = section('history', W.sectionHistory, [
   historyHelp,
   iconButton('refresh', W.refreshHistory, () => send({ type: 'refreshHistory' })),
-]);
+], true);
 export function detailBox(d: SubmissionDetailView): HTMLElement {
   const box = el('div', { class: 'detail' });
   box.append(
@@ -101,6 +102,7 @@ export function historyRow(h: HistoryEntry, s: ViewState): HTMLElement {
 export function renderHistory(s: ViewState): void {
   const b = sHistory.body;
   b.replaceChildren();
+  sHistory.count.textContent = s.problem && s.history.items.length ? String(s.history.items.length) : '';
   if (!s.problem) {
     b.append(el('p', { class: 'muted' }, W.chooseProblemForHistory));
     return;
