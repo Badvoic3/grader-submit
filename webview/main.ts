@@ -13,7 +13,7 @@ import { el } from './dom';
 import { PANEL } from '../src/shared/constants';
 import type { ToWebview, ViewState } from '../src/shared/messages';
 import { loginPass, loginUser, renderAccount, sAccount, setServerOpen, setShowLoginForm, showLoginForm } from './panel/account';
-import { banner, crashBar, promptBar, promptNearSubmit, renderBanner, renderCrash, renderPrompt, revealedPrompt, setRevealedPrompt } from './panel/bars';
+import { banner, crashBar, liveBar, promptBar, promptNearSubmit, renderBanner, renderCrash, renderLive, renderPrompt, revealedPrompt, setRevealedPrompt } from './panel/bars';
 import { renderTrophies, sTrophies } from './panel/celebrate';
 import { closePicker, openPicker, pickerList, pickerOpen, pickerSearch, renderCurrent, renderPickerList, sCurrent } from './panel/current';
 import { renderHistory, sHistory } from './panel/history';
@@ -22,7 +22,7 @@ import { renderResult, resultDetailsOpen, resultKey, sResult } from './panel/res
 import { app, hooks, saveUi, section, send, setState, state, tooltip, ui } from './panel/shared';
 import { legendOpen } from './panel/verdicts';
 
-app.append(banner, crashBar, promptBar, sAccount.details, sCurrent.details, sResult.details, sHistory.details, sProblems.details);
+app.append(banner, crashBar, liveBar, promptBar, sAccount.details, sCurrent.details, sResult.details, sHistory.details, sProblems.details);
 // ---------------------------------------------------------------- wiring
 
 
@@ -38,6 +38,7 @@ function sectionKeys(s: ViewState): Record<string, string> {
   return {
     banner: j([s.connection, s.problems.loaded, s.history.items.length > 0]),
     crash: j(s.crash),
+    live: j(s.livePush ?? null),
     prompt: j([s.prompt, promptNearSubmit(s)]),
     account: j([s.account, s.baseUrl, showLoginForm]),
     current: j([promptNearSubmit(s) ? s.prompt : null, s.notLinked, s.linkedNotice, s.linkedFiles, s.file, s.problem, s.languages, s.submit, s.matching, s.testcases, s.gradingElsewhere, s.folder, s.folderMode, s.attachment, s.runTests, pickerOpen, pickerOpen ? s.problems : s.problems.loaded]),
@@ -74,7 +75,7 @@ function applyLayout(s: ViewState): void {
     sec.details.classList.toggle('first-visible', id === order[0]);
   }
   // Move only when the order changed (existing elements are moved, nothing is rebuilt).
-  app.append(banner, crashBar, promptBar, ...order.map((id) => all[id].details), ...(Object.keys(all) as SectionId[]).filter((id) => !order.includes(id)).map((id) => all[id].details));
+  app.append(banner, crashBar, liveBar, promptBar, ...order.map((id) => all[id].details), ...(Object.keys(all) as SectionId[]).filter((id) => !order.includes(id)).map((id) => all[id].details));
 }
 
 function render(): void {
@@ -89,6 +90,7 @@ function render(): void {
   const renderers: Record<string, (s: ViewState) => void> = {
     banner: renderBanner,
     crash: renderCrash,
+    live: renderLive,
     prompt: renderPrompt,
     account: renderAccount,
     current: renderCurrent,

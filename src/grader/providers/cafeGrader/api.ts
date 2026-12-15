@@ -138,9 +138,14 @@ export class ApiClient {
   }
 
   /** Idempotent GET: retried with back-off on 429 / 5xx (never for POSTs or login). */
-  async get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  async get<T>(path: string, signal?: AbortSignal, opts: { notFoundNull?: boolean } = {}): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       const res = await this.raw('GET', path, undefined, true, signal, true);
+      if (opts.notFoundNull && res.status === 404) {
+        // An optional part of the API this server doesn't have.
+        await res.body?.cancel().catch(() => {});
+        return null as T;
+      }
       if (res.status !== 429 && res.status < 500) return this.handle<T>(res, path);
       await res.body?.cancel().catch(() => {});
       if (attempt >= GET_RETRIES) {

@@ -38,6 +38,10 @@ export class FakeGrader {
   attachment: { bytes: Uint8Array; type: string; disposition: string | null } | 404 = 404;
   /** Make the next fetch reject like Node's fetch does (cause.code / TimeoutError). */
   rejectWith: unknown = null;
+  /** Tutor live push (only the tutoring server has it): 404 = a real cafe-grader-web; otherwise the `push` it answers. */
+  live: unknown = 404;
+  /** Push ids marked seen. */
+  liveSeen: string[] = [];
   /** Problems the grader no longer offers: every /api/v1/problems/{id}… request answers this status. */
   unavailable = new Map<number, 403 | 404>();
   /** Test cases served by /api/v1/problems/:id/testcases (403 = not allowed). */
@@ -108,6 +112,12 @@ export class FakeGrader {
     if (gone && this.unavailable.has(Number(gone[1]))) {
       const st = this.unavailable.get(Number(gone[1]))!;
       return this.json(st, { error: st === 404 ? 'Problem not found' : 'You are not allowed to submit to this problem' });
+    }
+    if (p === '/api/v1/tutor/live' && method === 'GET') return this.live === 404 ? this.json(404, { error: 'not found' }) : this.json(200, { push: this.live });
+    const seen = /^\/api\/v1\/tutor\/live\/([^/]+)\/seen$/.exec(p);
+    if (seen && method === 'POST' && this.live !== 404) {
+      this.liveSeen.push(decodeURIComponent(seen[1]));
+      return this.json(200, { ok: true });
     }
     if (method === 'GET' && p === '/api/v1/problems') return this.json(200, this.problems);
     if (method === 'GET' && p === '/api/v1/languages') return this.json(200, this.languages);

@@ -154,6 +154,47 @@ export interface SubmissionDetail extends SubmissionResult {
   evaluations: EvaluationResult[];
 }
 
+/**
+ * A tutor's live push (`GET /api/v1/tutor/live`, an extension of the API that only the tutoring server has):
+ * "do this problem now", or a page on the same site. Checked and trimmed by `parseTutorPush`.
+ */
+export interface TutorPush {
+  id: string;
+  kind: 'problem' | 'link';
+  /** kind problem. */
+  problemId: number | null;
+  title: string;
+  message: string;
+  /** kind link: an address on the grader's own origin. */
+  url: string | null;
+}
+
+/** The server's push as the extension may use it, or null (missing, malformed, expired, or a link off the grader's origin). */
+export function parseTutorPush(raw: unknown, baseUrl: string, now = Date.now()): TutorPush | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Record<string, unknown>;
+  if (typeof p.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(p.id)) return null;
+  if (p.kind !== 'problem' && p.kind !== 'link') return null;
+  if (typeof p.expires_at === 'string' && Date.parse(p.expires_at) <= now) return null;
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  let problemId: number | null = null;
+  let url: string | null = null;
+  if (p.kind === 'problem') {
+    if (!Number.isSafeInteger(p.problem_id) || (p.problem_id as number) <= 0) return null;
+    problemId = p.problem_id as number;
+  } else {
+    if (typeof p.url !== 'string' || !p.url) return null;
+    try {
+      const u = new URL(p.url, baseUrl);
+      if (u.origin !== new URL(baseUrl).origin) return null;
+      url = u.href;
+    } catch {
+      return null;
+    }
+  }
+  return { id: p.id, kind: p.kind, problemId, title: text(p.title, 120), message: text(p.message, 300), url };
+}
+
 export interface SubmissionBrief {
   id: number;
   number: number | null;

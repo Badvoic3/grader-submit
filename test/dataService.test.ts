@@ -268,3 +268,62 @@ describe('saved data from an older version', () => {
     expect(data2.problemList()).toBeUndefined();
   });
 });
+
+describe('tutor live push (request discipline)', () => {
+  const push = { id: 'a1', kind: 'problem', problem_id: 201, title: 'p_ai · AI Assisted', message: 'Do this one now', at: '2026-11-02T11:59:00+07:00', expires_at: '2099-01-01T00:00:00Z' };
+  const LIVE = '/api/v1/tutor/live';
+
+  it('a real cafe-grader (404): asked once, then never again this session; nothing shown', async () => {
+    const { data, api, server } = await setup();
+    await data.checkLive();
+    await data.checkLive(true);
+    await data.afterSubmit(201);
+    await settle();
+    expect(api(LIVE)).toBe(1);
+    expect(data.livePush()).toBeNull();
+    expect(server.count('POST', /tutor/)).toBe(0);
+  });
+
+  it('only while the panel is shown, and fresh for 60 s; after a submit it asks again', async () => {
+    const { data, api, server, tick } = await setup({ visible: false });
+    server.live = push;
+    await data.checkLive();
+    expect(api(LIVE)).toBe(0);
+    data.setVisible(true);
+    await settle();
+    expect(api(LIVE)).toBe(1);
+    expect(data.livePush()).toMatchObject({ id: 'a1', kind: 'problem', problemId: 201, title: 'p_ai · AI Assisted' });
+    await data.checkLive();
+    tick(30_000);
+    await data.checkLive();
+    expect(api(LIVE)).toBe(1);
+    tick(31_000);
+    await data.checkLive();
+    expect(api(LIVE)).toBe(2);
+    await data.afterSubmit(201);
+    await settle();
+    expect(api(LIVE)).toBe(3);
+  });
+
+  it('Open / ✕ hides it at once and tells the server once; a failure is not retried', async () => {
+    const { data, server } = await setup({ visible: false });
+    server.live = push;
+    data.setVisible(true);
+    await settle();
+    await data.markLiveSeen('a1');
+    expect(data.livePush()).toBeNull();
+    expect(server.liveSeen).toEqual(['a1']);
+    await data.markLiveSeen('a1');
+    expect(server.liveSeen).toEqual(['a1']);
+    // A 404 is remembered per account: another account asks again.
+    server.live = 404;
+    data.clear();
+    await data.checkLive();
+    server.live = push;
+    await data.checkLive(true);
+    expect(data.livePush()).toBeNull();
+    data.clear();
+    await data.checkLive();
+    expect(data.livePush()).toMatchObject({ id: 'a1' });
+  });
+});

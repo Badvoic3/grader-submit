@@ -4,11 +4,30 @@ import { W } from '../../src/shared/strings';
 import { appendChildren, el, icon } from '../dom';
 import type { ViewState } from '../../src/shared/messages';
 import { sCurrent } from './current';
-import { button, send, troubleshootingLink } from './shared';
+import { button, iconButton, send, troubleshootingLink } from './shared';
 
 export const banner = el('div', { class: 'banner', role: 'alert', hidden: true });
 export const promptBar = el('div', { class: 'prompt', role: 'status', hidden: true });
 export const crashBar = el('div', { class: 'crash', role: 'status', hidden: true });
+/** A tutor's live push (tutoring server only). Its title and message are the server's text: textContent only. */
+export const liveBar = el('div', { class: 'live', role: 'status', hidden: true });
+
+export function renderLive(s: ViewState): void {
+  const p = s.livePush;
+  liveBar.hidden = !p;
+  liveBar.replaceChildren();
+  if (!p) return;
+  const title = p.title || p.problemName || '';
+  const openTip = p.kind === 'problem' ? W.liveOpenProblemTip(p.problemName ?? title) : W.liveOpenLinkTip;
+  appendChildren(liveBar, [
+    el('div', { class: 'live-row' },
+      icon('mortar-board'),
+      el('span', { class: 'live-text' }, el('span', { class: 'live-from' }, W.liveFrom), title ? el('span', { class: 'live-title' }, title) : null),
+      button(W.liveOpen, () => send({ type: 'liveOpen', id: p.id }), { kind: 'primary', title: openTip }),
+      iconButton('close', W.liveDismiss, () => send({ type: 'liveDismiss', id: p.id }))),
+    p.message ? el('div', { class: 'live-msg' }, p.message) : null,
+  ]);
+}
 
 /** A question about submitting goes right above the Submit button (when Current problem is shown). */
 export function promptNearSubmit(s: ViewState): boolean {

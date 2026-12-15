@@ -41,7 +41,7 @@ window.addEventListener('unhandledrejection', (e) => {
 
 // ------------------------------------------------------------------ helpers
 
-/** "How to use": the user guide on GitHub (logged-out Account section). */
+/** "How to use": the README on GitHub (logged-out Account section). */
 export function howToUseLink(): HTMLButtonElement {
   return el('button', { class: 'link small', type: 'button', title: W.howToUseTip, onclick: () => send({ type: 'openUserGuide' }) }, icon('book'), ' ', W.howToUse);
 }

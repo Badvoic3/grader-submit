@@ -3,7 +3,7 @@
 ## 2.0.0 — Unreleased
 
 ### Panel
-- **A ⋯ menu on the account line** holds what used to be a row of icons: the problem's actions (statement, copy name, website, attachment), Change problem…, the folder switch, auto-detect, rename, unlink, Open tests, then Refresh problem list, the grader website, Settings, How to use, Troubleshooting and Log out. Items that can't be used now say why. Right-click on the problem still opens the problem's part of it.
+- **A ⋯ menu on the account line** holds what used to be a row of icons: the problem's actions (Read problem, copy name, website, attachment), Change problem…, the folder switch, Find the problem for me, rename, Forget the problem, Open tests, then Refresh problem list, the grader website, Settings, How to use, Troubleshooting and Log out. Items that can't be used now say why. Right-click on the problem still opens the problem's part of it.
 - **The account is one line** (name · server) with no section header, always at the top of the panel. Logged out, the server address hides behind **Use another server** under **Log in**.
 - **The current-problem card follows one loop: Read → Test → Submit.** "`<file>` is for" sits over the problem picker; how the file got its problem (file name, folder, your choice) is in the picker's tooltip. A guess says "looks like" with **Yes, that one** / **Choose another**; a file with no problem asks "Which problem is `<file>` for?" with **Find it for me**.
 - **Your score is one big number** beside a thin rule in its colour, with the tries and any penalty under it and the counted submission's result per test as a strip (best, latest and where penalties came from are in the number's tooltip). Numbers, verdicts and file names use the editor's font.
@@ -19,6 +19,9 @@
 - **Other files for this problem** moved from a notice on the card to the ⋯ menu; **Rename file to match the problem** is in the menus only.
 - The view's title bar keeps only its own **⋯** (Clear cached data, How to use, Troubleshooting); Show last result, Refresh and Settings icons are gone from it (Refresh and Settings are in the panel's menu; **Grader: Show Last Result** is in the Command Palette).
 
+### Tutor pushes
+- **Your tutor can send you a problem or a page** when your grader is a tutoring server that supports it: one slim notice at the top of the panel ("Your tutor · <problem>", the tutor's message, **Open**, ✕). **Open** opens your file for the problem (or makes a new one, after asking once per server whether pushes may create files in this folder; never over a file you have) and its statement, or the page in your browser (only on the grader's own address). The panel looks for a push only when you show it, come back to the window, log in, refresh, or after a submit, at most once a minute; a cafe-grader-web server that doesn't have it is asked once and then left alone.
+
 ### Testing
 - **One "Test my code" button** in the panel replaces **Run tests**. With no test cases yet, it gets the grader's test cases first, then the statement's samples, and runs them. The **Tests** view opens only when there is something to look at: a failed case, a compile error, or no cases to run. **Open tests** still opens it any time, and the **Tests** view keeps its own **Load test cases** and **Load samples** buttons.
 - **Grader: Test My Code** in the Command Palette; **Run Tests**, **Load Test Cases** and **Load Sample Cases** are no longer listed there (keybindings to them still work).
@@ -28,12 +31,15 @@
 - **`cedtGrader.panel.sections` only hides sections now:** the order is fixed, and the account line and the current-problem card are always shown. A list from an older version still hides what it leaves out; its order is no longer used.
 - **Buttons above the code (`cedtGrader.editor.codeLens`, off by default):** **Test my code · Submit · Read problem** as a line above the open file's code.
 - **`cedtGrader.revealResultAfterSubmit`** now only scrolls the panel to the Result (the Result is always open).
-- **README and User Guide** describe the new panel, with new pictures.
+- **One guide: the README.** It describes the new panel, with new pictures. The User Guide, Developer Guide and Support pages are gone; **How to use** opens the README.
 - **A shorter Command Palette:** the five per-scene break commands and **Play Celebration** are no longer listed; **Take a Break** opens the scene chosen in `cedtGrader.fun.breakScene`. **Show Request Log** is listed only while `cedtGrader.debugRequests` is on. Keybindings to these commands still work.
 
 ### Thai
 - **Thai is no longer kept up to date.** The panel's existing Thai texts stay; texts added from now on show in English when the display language is Thai.
-- **The Thai README and User Guide are gone.** **How to use** and **Troubleshooting** open the English guide in every display language.
+- **The Thai README is gone.** **How to use** and **Troubleshooting** open the English README in every display language.
+
+### Fixes
+- **Closing or reloading the window stops a test program that is still running.** Before, a program stuck in an endless loop could keep running after VS Code closed.
 
 ### Attachments
 - **Choose where attachments are saved** (`cedtGrader.attachments.saveTo`): beside the active file (`activeFileFolder`, the default and the old behaviour), at the workspace root (`workspaceRoot`), or in a folder you pick each time (`ask`). Contributed by @atsuiiw.

@@ -15,8 +15,10 @@ import type {
   SubmissionDetail,
   TestcaseInfo,
   TopicTag,
+  TutorPush,
   Verdict,
 } from '../../types';
+import { parseTutorPush } from '../../types';
 import { parseGraderComment } from './verdicts';
 import type { WebSession } from './web';
 import { isFinalStatus } from '../../provider';
@@ -406,6 +408,21 @@ export class GraderClient implements GraderProvider {
       status: s.status,
       comment: s.grader_comment ?? null,
     }));
+  }
+
+  // ------------------------------------------------------- tutor live push
+
+  /** `GET /api/v1/tutor/live`: only the tutoring server has it; 404 (cafe-grader-web) → unsupported. */
+  async tutorLive(): Promise<TutorPush | null | 'unsupported'> {
+    const r = await this.authed(() => this.api.get<{ push?: unknown } | null>('/api/v1/tutor/live', undefined, { notFoundNull: true }));
+    if (r === null) return 'unsupported';
+    return parseTutorPush(r.push, this.baseUrl);
+  }
+
+  /** `POST /api/v1/tutor/live/<id>/seen` (idempotent on the server). */
+  async tutorSeen(id: string): Promise<void> {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new GraderError(G.refused('bad id'));
+    await this.authed(() => this.api.post<unknown>(`/api/v1/tutor/live/${encodeURIComponent(id)}/seen`, {}));
   }
 
   // -------------------------------------------------------------- submit

@@ -324,6 +324,10 @@ export class GraderController implements vscode.Disposable {
       this.testPanel,
       this.codeLens,
       vscode.languages.registerCodeLensProvider({ scheme: 'file' }, this.codeLens),
+      // Back to this window with the panel shown: one look for a tutor's push (fresh 60 s; nothing while hidden).
+      vscode.window.onDidChangeWindowState((e) => {
+        if (e.focused) void this.data.checkLive();
+      }),
       vscode.window.onDidChangeActiveTextEditor((e) => {
         if (e && e.document.uri.scheme === 'file') void this.setActiveFile(e.document.uri);
       }),
@@ -760,6 +764,41 @@ export class GraderController implements vscode.Disposable {
     this.codeLens.refresh();
   }
 
+  /** The tutor push's Open: seen once, then the problem's file (or a new one) and statement, or the page. */
+  async liveOpen(id: string): Promise<void> {
+    const p = this.data.livePush();
+    if (!p || p.id !== id) return;
+    void this.data.markLiveSeen(id);
+    if (p.kind === 'link') {
+      // Checked when it arrived; again here, as the address is the one thing that leaves the extension.
+      if (p.url && new URL(p.url).origin === new URL(this.cfg.baseUrl).origin) await vscode.env.openExternal(vscode.Uri.parse(p.url, true));
+      return;
+    }
+    const pid = p.problemId!;
+    // The push released the problem: a list loaded before it doesn't have it yet (one refresh, on the student's click).
+    if (!this.problemById(pid)) await this.refreshProblems(true);
+    if (!this.problemById(pid)) {
+      void this.askInline(S.live.problemMissing, [{ id: 'ok', label: S.common.ok }], { tone: 'warn' });
+      return;
+    }
+    await this.links.openForPush(pid, () => this.allowPushFiles());
+    await this.openStatement(pid);
+  }
+
+  liveDismiss(id: string): void {
+    void this.data.markLiveSeen(id);
+  }
+
+  /** Asked once per grader address and workspace before a push may create a file. */
+  private async allowPushFiles(): Promise<boolean> {
+    const allowed = this.ctx.workspaceState.get<string[]>(KEYS.livePushFiles, []);
+    if (allowed.includes(this.cfg.baseUrl)) return true;
+    const pick = await this.askInline(S.live.allowFiles(new URL(this.cfg.baseUrl).host), [{ id: 'allow', label: S.live.allow, primary: true }, { id: 'no', label: S.common.notNow }], { detail: S.live.allowFilesDetail });
+    if (pick !== 'allow') return false;
+    await this.ctx.workspaceState.update(KEYS.livePushFiles, [...allowed, this.cfg.baseUrl]);
+    return true;
+  }
+
   /** Errors outside a request (e.g. activation) go to the extension's output channel, not the console. */
   logError(context: string, err: unknown): void {
     this.log(`${context}: ${err instanceof Error ? err.message : String(err)}`);
@@ -914,6 +953,7 @@ export class GraderController implements vscode.Disposable {
       notLinked: !problem && !!file && (this.notLinked || (!!this.data.problemList()?.problems.length && !this.matchInfo.ambiguous)),
       prompt: this.prompts.current,
       crash: this.crash.view,
+      livePush: ((p) => (p ? { id: p.id, kind: p.kind, title: p.title, message: p.message, problemName: p.problemId !== null ? (this.problemById(p.problemId)?.name ?? null) : null } : null))(loggedIn ? this.data.livePush() : null),
       ...this.links.noticeView(problem, file),
       folder: this.folder.view(),
       runTests: file ? { ...this.runner.panelView(), preparing: this.testMyCodeFlow.preparing, testsOpen: this.testPanel.showing } : null,

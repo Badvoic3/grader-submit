@@ -603,7 +603,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const helpLinks = () => [...doc.querySelectorAll<HTMLButtonElement>('#sec-account .account-help button')].map((b) => b.textContent?.trim());
     expect(helpLinks()).toEqual(['How to use', 'Troubleshooting']);
     const howBtn = doc.querySelector<HTMLButtonElement>('#sec-account .account-help button')!;
-    expect(howBtn.getAttribute('data-tip')).toBe('Open the user guide on GitHub');
+    expect(howBtn.getAttribute('data-tip')).toBe('Open the guide (README) on GitHub');
     howBtn.click();
     expect(sent).toContainEqual({ type: 'openUserGuide' });
     // Saved-login state also shows the bottom help row.
@@ -1451,6 +1451,28 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post({ ...loggedIn, layout: { sections: ['account', 'result', 'history', 'problems'], compact: false, look: PLAIN_LOOK }, prompt: q });
     expect(doc.querySelector('#sec-current #submit-prompt')!.textContent).toContain('Which file do you submit');
     expect(doc.querySelector<HTMLElement>('.prompt:not(#submit-prompt)')!.hidden).toBe(true);
+  });
+
+  it('a tutor\'s push: one notice above the sections, server text as text, Open and ✕ send its id', () => {
+    const { doc, sent, post } = boot();
+    post({ ...loggedIn, livePush: { id: 'a1', kind: 'problem', title: '<b>03_Loop_12</b>', message: 'Do this one now', problemName: '03_Loop_12' } });
+    const bar = doc.querySelector<HTMLElement>('#app > .live')!;
+    expect(bar.hidden).toBe(false);
+    expect(bar.nextElementSibling?.classList.contains('prompt') || bar.nextElementSibling?.tagName === 'DETAILS').toBe(true);
+    expect(bar.querySelector('.live-title')!.textContent).toBe('<b>03_Loop_12</b>');
+    expect(bar.querySelector('b')).toBeNull();
+    expect(bar.querySelector('.live-msg')!.textContent).toBe('Do this one now');
+    [...bar.querySelectorAll('button')].find((b) => b.textContent === 'Open')!.click();
+    expect(sent.at(-1)).toEqual({ type: 'liveOpen', id: 'a1' });
+    const close = bar.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!;
+    expect(close.dataset.tip).toBe('Dismiss');
+    close.click();
+    expect(sent.at(-1)).toEqual({ type: 'liveDismiss', id: 'a1' });
+    post({ ...loggedIn, livePush: null });
+    expect(bar.hidden).toBe(true);
+    // jsdom applies no CSS: the stylesheet must hide every top bar when [hidden] (their display: flex would win).
+    const css = readFileSync(resolve(__dirname, '../webview/style.css'), 'utf8');
+    for (const cls of ['banner', 'crash', 'prompt', 'live']) expect(css, cls).toMatch(new RegExp(`\\.${cls}\\[hidden\\]\\s*\\{\\s*display:\\s*none`));
   });
 
   it('Result has no Resubmit button (Submit to Grader is the one way to submit)', () => {

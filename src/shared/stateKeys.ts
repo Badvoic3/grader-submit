@@ -32,6 +32,8 @@ export const KEYS = {
   recentlyOpened: 'cedtGrader.recentlyOpened',
   /** Language chosen per file. */
   languageByFile: 'cedtGrader.languageByFile',
+  /** Grader addresses whose tutor pushes may create files in this workspace (asked once per address; "Clear Cached Data → File-to-problem links" forgets it). */
+  livePushFiles: 'cedtGrader.livePushFiles',
   /** Problem list filter and sort. */
   problemFilter: 'cedtGrader.problemFilter',
 

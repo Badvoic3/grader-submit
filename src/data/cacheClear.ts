@@ -50,6 +50,7 @@ export function planClear(
   }
   if (selected.has('links')) {
     ws.add(KEYS.languageByFile);
+    ws.add(KEYS.livePushFiles);
   }
   const has = (list: readonly string[]) => (k: string) => list.includes(k);
   return {

@@ -55,6 +55,13 @@ const EN_S = {
     submitAnyway: 'Submit Anyway',
   },
 
+  /** Tutor live push (only on the tutoring server). */
+  live: {
+    allowFiles: (host: string) => `Let your tutor's pushes from ${host} create files in this folder?`,
+    allowFilesDetail: 'Only when you press Open, and never over a file you already have.',
+    allow: 'Allow',
+    problemMissing: "This problem isn't in your problem list yet. Refresh the problem list and try again.",
+  },
   /** Optional lenses above the code (`cedtGrader.editor.codeLens`): the panel's own words. */
   lens: {
     test: 'Test my code',
@@ -538,7 +545,7 @@ export const EN_W = {
   hideTheList: "Hide the list",
   dismiss: 'Dismiss',
   howToUse: 'How to use',
-  howToUseTip: 'Open the user guide on GitHub',
+  howToUseTip: 'Open the guide (README) on GitHub',
   troubleshooting: 'Troubleshooting',
   troubleshootingTip: 'Open the troubleshooting guide on GitHub',
   renameToProblem: 'Rename file to match the problem',
@@ -546,6 +553,12 @@ export const EN_W = {
   dismissNoticeTip: 'Hide this notice until the files for this problem change',
   showTheFiles: "Show the files",
   hide: "Hide",
+  /** Tutor live push notice at the top of the panel. */
+  liveFrom: 'Your tutor',
+  liveOpen: 'Open',
+  liveOpenProblemTip: (name: string) => `Open ${name}: its file (or a new one) and the problem`,
+  liveOpenLinkTip: 'Open the page in your browser',
+  liveDismiss: 'Dismiss',
   show: "Show",
   thisFile: (how: string | number) => `this file · ${how}`,
   open: "Open",

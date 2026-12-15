@@ -63,9 +63,10 @@ describe('troubleshooting link', () => {
 describe('user guide ("How to use") link and walkthrough removal', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
-  it('points to USERGUIDE.md on GitHub, in English whatever the display language (the Thai guides are gone)', () => {
-    expect(USER_GUIDE).toBe('USERGUIDE.md');
-    expect(userGuideUrl()).toBe(`${REPO_URL}/blob/main/USERGUIDE.md`);
+  it('points to README.md on GitHub (the only guide since v2.0.0), whatever the display language', () => {
+    expect(USER_GUIDE).toBe('README.md');
+    expect(userGuideUrl()).toBe(`${REPO_URL}/blob/main/README.md`);
+    for (const gone of ['USERGUIDE.md', 'DEVGUIDE.md', 'SUPPORT.md']) expect(existsSync(join(root, gone)), gone).toBe(false);
     expect(existsSync(join(root, 'USERGUIDE.th.md'))).toBe(false);
     expect(existsSync(join(root, 'README.th.md'))).toBe(false);
   });
@@ -124,8 +125,8 @@ describe('user guide ("How to use") link and walkthrough removal', () => {
     setLanguage('en');
 
     expect(openedUris).toEqual([
-      `${REPO_URL}/blob/main/USERGUIDE.md`,
-      `${REPO_URL}/blob/main/USERGUIDE.md`,
+      `${REPO_URL}/blob/main/README.md`,
+      `${REPO_URL}/blob/main/README.md`,
     ]);
   });
 });

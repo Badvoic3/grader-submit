@@ -20,17 +20,17 @@ export const DEFAULT_BASE_URL = 'https://cedt-grader.nattee.net';
  */
 export const SERVER_SCORE_CAP = 100;
 
-/** The extension's GitHub repository (README, user guide, troubleshooting). Keep in sync with package.json `repository`. */
+/** The extension's GitHub repository (README, troubleshooting). Keep in sync with package.json `repository`. */
 export const REPO_URL = 'https://github.com/Badvoic3/cedt-grader-vscode';
 
-/** User guide on GitHub (English only since v2.0.0: the Thai guides are no longer kept, whatever the display language). */
-export const USER_GUIDE = 'USERGUIDE.md';
+/** "How to use": the README on GitHub (since v2.0.0 the only guide: the user, 2026-12-16; English in every display language). */
+export const USER_GUIDE = 'README.md';
 
 export function userGuideUrl(): string {
   return `${REPO_URL}/blob/main/${USER_GUIDE}`;
 }
 
-/** README troubleshooting section (GitHub heading anchor; English only, like the user guide). */
+/** README troubleshooting section (GitHub heading anchor; English only). */
 export const TROUBLESHOOTING = { file: 'README.md', anchor: 'troubleshooting' } as const;
 
 /** Web address of the troubleshooting section (anchor percent-encoded). */
@@ -82,6 +82,8 @@ export const TIMING = {
   pollMaxNetworkFailures: 2,
   /** Submission history counts as fresh this long. */
   historyTtlMs: 5 * 60_000,
+  /** Tutor live push: asked only on events, and not again within this time. */
+  tutorLiveFreshMs: 60_000,
   /** Editor switches are debounced this long before any request. */
   switchDebounceMs: 400,
   /** The web landing page (CSRF) is reused for this long. */

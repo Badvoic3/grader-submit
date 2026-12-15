@@ -537,7 +537,7 @@ export class Links {
   }
 
   /** Create `<clean name>.<ext>` next to the active file (or in the workspace root), open it and map it. */
-  async newFileForProblem(problemId: number): Promise<void> {
+  async newFileForProblem(problemId: number, opts: { neverOverwrite?: boolean } = {}): Promise<void> {
     const h = this.host;
     const p = h.problemById(problemId);
     if (!p) return;
@@ -564,6 +564,7 @@ export class Links {
     await h.ctx.globalState.update(KEYS.lastNewFileLanguage, language.id);
     const target = vscode.Uri.joinPath(folder, fileNameFor(p.name, language.ext && language.ext !== 'null' ? language.ext : 'txt', h.cfg.fileNamePattern.pattern, p.id));
     const created = await createFileNoOverwrite(target.fsPath, async () => {
+      if (opts.neverOverwrite) return 'open'; // a tutor's push: the student's own file wins
       const open = S.files.openExisting;
       const overwrite = S.files.overwrite;
       const pick = await vscode.window.showWarningMessage(S.files.alreadyExists(vscode.workspace.asRelativePath(target)), { modal: true }, open, overwrite);
@@ -572,6 +573,18 @@ export class Links {
     if (created === 'cancel') return;
     await h.mapping.set(target, { problemId: p.id, name: p.name, baseUrl: h.cfg.baseUrl });
     await vscode.window.showTextDocument(target);
+  }
+
+  /**
+   * A tutor's push of a problem, after the student pressed Open: the file they already have for it, else a new one
+   * (only if `mayCreate` says so; never over an existing file).
+   */
+  async openForPush(problemId: number, mayCreate: () => Promise<boolean>): Promise<void> {
+    const p = this.host.problemById(problemId);
+    const { found, gone } = await this.existingFilesFor(problemId);
+    await this.offerRemoveStale(gone);
+    if (found.length) await this.pickAndOpen(found, p?.name ?? `#${problemId}`, problemId);
+    else if (await mayCreate()) await this.newFileForProblem(problemId, { neverOverwrite: true });
   }
 
   /** Open the file(s) for a problem (same list as the duplicate notice). */

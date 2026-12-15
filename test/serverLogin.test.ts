@@ -39,6 +39,7 @@ vi.mock('vscode', () => {
     languages: { registerCodeLensProvider: () => ({ dispose() {} }) },
     extensions: { getExtension: () => undefined, onDidChange: v.event },
     window: {
+      onDidChangeWindowState: () => ({ dispose() {} }),
       activeTextEditor: undefined,
       createOutputChannel: () => channel,
       createStatusBarItem: () => ({ show() {}, hide() {}, dispose() {} }),

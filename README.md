@@ -18,7 +18,7 @@ Requires **VS Code 1.106 or newer**.
 3. **Open code:** Open your solution file (e.g. `00_Intro_11.cpp`) or an unzipped package folder. A file named like a problem finds it by itself; otherwise the panel asks "Which problem is … for?".
 4. **Read → Test → Submit:** **Read problem** opens the statement beside your code. **Test my code** gets test cases when you have none (the grader's, or the statement's samples), runs them, and opens the **Tests** view only if a case fails. **Submit** sends the file and shows the result in a sentence, with your score updated.
 
-**Documentation:** [**User Guide (`USERGUIDE.md`)**](USERGUIDE.md) · [**Developer Guide (`DEVGUIDE.md`)**](DEVGUIDE.md) · [**Support (`SUPPORT.md`)**](SUPPORT.md) · [**Changelog (`CHANGELOG.md`)**](CHANGELOG.md)
+**What's new:** [**Changelog (`CHANGELOG.md`)**](CHANGELOG.md) · **Questions and bugs:** [GitHub Issues](https://github.com/Badvoic3/cedt-grader-vscode/issues)
 
 ---
 
@@ -62,6 +62,7 @@ Requires **VS Code 1.106 or newer**.
 | **Result & Past Submissions** | The last result reads as a sentence: the score, how many tests passed, the failing tests in plain words (too slow, wrong answer…), and how your score changed. | **Details** shows one tile per test. Open any entry in **Past submissions** for **Open this version** or **Compare with current file** in a VS Code diff editor. |
 | **All Problems & Filter** | Folded list of every problem with your score, status choices **All / Not done / In progress / Done**, search and sort. | One **Filter** button holds the 3-state topic pills and the tags. Click a row to jump to its file, create a new file (`cedtGrader.fileNamePattern`), or download its attachment. |
 | **Explorer Badges** | Decorates linked files and package folders in the Explorer and editor tabs. | Shows your score (`✓`, `0`–`99`, `–`) or 2-letter topic tag (`cedtGrader.explorer.badge`) with status/tag colours (`cedtGrader.explorer.colors`). |
+| **Tutor Pushes** | On a tutoring server that supports it, your tutor can send you a problem ("do this one now") or a page. One slim notice shows at the top of the panel: **Your tutor**, the problem, the message, **Open** and **✕**. | **Open** opens your file for the problem (or makes one, after asking once per server; never over a file you have) and its statement, or the page in your browser (only on the grader's own address). Checked only when you show the panel, come back to the window, log in, refresh, or after a submit, at most once a minute; a regular cafe-grader-web server is asked once and then left alone. |
 | **Celebrations, Trophies & Breaks** | Optional QoL extras (`cedtGrader.fun.*`) that never steal focus or delay grading. | Confetti + ring celebration on first full score, **Trophies** progress section, and a gentle break reminder with 5 interactive code scenes. |
 
 <p align="center">
@@ -101,8 +102,6 @@ Grader Submit now includes its own **Built-in Test Runner** and stores all file 
 ---
 
 ## Reference & Configuration
-
-For step-by-step walkthroughs and annotated UI diagrams, see the [**User Guide (`USERGUIDE.md`)**](USERGUIDE.md).
 
 <details>
 <summary><b>Settings Reference (<code>cedtGrader.*</code>)</b></summary>
@@ -172,7 +171,7 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 | `Grader: Clean Up Old Files` | `cedtGrader.cleanUpOldFiles` | Move legacy `.cedt-grader.json`, `.cph/*.prob`, and `.bin` files to the OS Trash. |
 | `Grader: Open Settings` | `cedtGrader.openSettings` | Open extension settings. |
 | `Grader: Show Request Log` | `cedtGrader.showRequestLog` | Open the `Grader Submit: Requests` output channel. Listed only while `cedtGrader.debugRequests` is on. |
-| `Grader: How to Use` / `Grader: Troubleshooting` | `cedtGrader.openUserGuide` / `cedtGrader.openTroubleshooting` | Open `USERGUIDE.md` or the Troubleshooting section on GitHub in your display language. |
+| `Grader: How to Use` / `Grader: Troubleshooting` | `cedtGrader.openUserGuide` / `cedtGrader.openTroubleshooting` | Open this README or its Troubleshooting section on GitHub. |
 
 </details>
 
@@ -192,7 +191,7 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 
 ## Troubleshooting
 
-The panel links here from the login form, the connection banner, and the panel's **⋯** menu (**Grader: Troubleshooting**). For detailed help and issue reporting, see [**`USERGUIDE.md#troubleshooting`**](USERGUIDE.md#troubleshooting) and [**`SUPPORT.md`**](SUPPORT.md).
+The panel links here from the login form, the connection banner, and the panel's **⋯** menu (**Grader: Troubleshooting**). If something else goes wrong, open an issue on [GitHub Issues](https://github.com/Badvoic3/cedt-grader-vscode/issues) with your VS Code version, OS, and what you did. If the panel shows **Grader Submit hit a problem**, its **Report on GitHub** button fills in a report with passwords, tokens and personal paths removed.
 
 <p align="center">
   <img src="media/readme/banner.png" width="320" alt="Connection banner showing No internet connection with a Retry button and Troubleshooting link, while the saved Past submissions stay visible below">

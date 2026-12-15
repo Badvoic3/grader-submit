@@ -1,6 +1,6 @@
 import type { Attachment } from './attachment';
 import type { Redactor } from './redact';
-import type { GraderUser, Language, Problem, ProblemLimits, StoredToken, SubmissionBrief, SubmissionDetail, TestcaseInfo, TopicTag, Verdict } from './types';
+import type { GraderUser, Language, Problem, ProblemLimits, StoredToken, SubmissionBrief, SubmissionDetail, TestcaseInfo, TopicTag, TutorPush, Verdict } from './types';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 export type Logger = (line: string) => void;
@@ -99,4 +99,8 @@ export interface GraderProvider {
   submit(problemId: number, languageId: number, source: string, filename: string): Promise<{ id: number; number: number | null }>;
   getSubmission(id: number, signal?: AbortSignal): Promise<SubmissionDetail>;
   pollSubmission(id: number, opts?: PollOptions): Promise<SubmissionDetail>;
+  /** The tutor's newest unseen push; `'unsupported'` when the server has no such API (404: the real cafe-grader). */
+  tutorLive(): Promise<TutorPush | null | 'unsupported'>;
+  /** Mark a push seen (once; never retried by the caller). */
+  tutorSeen(id: string): Promise<void>;
 }

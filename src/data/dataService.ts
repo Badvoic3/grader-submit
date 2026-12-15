@@ -2,7 +2,7 @@ import { type GraderProvider, isFinalStatus, type ProblemList } from '../grader/
 import { classifyConnectionError } from '../grader/connection';
 import { NetworkError, RedirectRefusedError, ServerBusyError } from '../grader/errors';
 import { normalizeProblem } from '../grader/types';
-import type { Language, Problem, ProblemLimits, SubmissionBrief, SubmissionDetail } from '../grader/types';
+import type { Language, Problem, ProblemLimits, SubmissionBrief, SubmissionDetail, TutorPush } from '../grader/types';
 import { type Freshness, RequestCache } from './cache';
 import { TIMING } from '../shared/constants';
 
@@ -22,12 +22,15 @@ import { TIMING } from '../shared/constants';
  * - offline / 429 / 5xx: keep cached data and flag it as possibly out of date
  * - attachments: only on click, never cached (they are saved into the workspace);
  *   the same problem in flight → same promise
+ * - tutor live push: only on events (panel shown, window focus with the panel shown, login, Refresh, once after a
+ *   submit), fresh 60 s; a server without it (404) is not asked again this session; never while hidden
  */
 export const HISTORY_TTL_MS = TIMING.historyTtlMs;
 export const SWITCH_DEBOUNCE_MS = TIMING.switchDebounceMs;
 
 const SESSION: Freshness = { kind: 'session' };
 const HISTORY: Freshness = { kind: 'ttl', ms: HISTORY_TTL_MS };
+const LIVE: Freshness = { kind: 'ttl', ms: TIMING.tutorLiveFreshMs };
 const DETAIL: Freshness = { kind: 'final', final: (v) => isFinalStatus((v as SubmissionDetail).status) };
 
 export interface LoadState {
@@ -148,6 +151,7 @@ export class DataService {
     if (this.pendingProblems === 'apiOnly') void this.refreshAfterSubmit();
     else if (this.pendingProblems) void this.loadProblems(true);
     if (this.focused !== null && !this.cache.isFresh(historyKey(this.focused), HISTORY)) void this.loadHistory(this.focused);
+    void this.checkLive();
   }
 
   /**
@@ -189,6 +193,8 @@ export class DataService {
       this.savePersisted();
       this.onProblemsLoaded();
     }
+    // Login and Refresh also look for a tutor's push (fresh 60 s, so a quick second Refresh doesn't).
+    if (force) void this.checkLive();
     return list;
   }
 
@@ -229,7 +235,51 @@ export class DataService {
       if (this.pendingProblems !== 'full') this.pendingProblems = 'apiOnly';
       return;
     }
-    await Promise.all([this.loadHistory(problemId, true), this.refreshAfterSubmit()]);
+    await Promise.all([this.loadHistory(problemId, true), this.refreshAfterSubmit(), this.checkLive(true)]);
+  }
+
+  // ---------------------------------------------------- tutor live push
+
+  /** A server without the live API (404) for this account: not asked again until the account changes. */
+  private liveUnsupported = false;
+
+  /**
+   * Look for a tutor's push: only when an event asks (see the class comment), only while visible, at most once a
+   * minute unless `force` (after a submit). Failures are logged, never shown: the notice is a nice-to-have.
+   */
+  async checkLive(force = false): Promise<void> {
+    if (!this.visible || this.liveUnsupported || !this.opts.canFetch()) return;
+    if (!force && this.cache.isFresh('tutorLive', LIVE)) return;
+    const gen = this.cache.generation;
+    try {
+      const r = await this.cache.get('tutorLive', LIVE, () => this.opts.client().tutorLive(), force);
+      if (gen !== this.cache.generation) return;
+      if (r === 'unsupported') {
+        this.liveUnsupported = true;
+        this.log('tutorLive: not on this server (404), not asked again');
+      }
+      this.onChange();
+    } catch (err) {
+      this.log(`tutorLive: ${(this.opts.describe?.(err) ?? String(err))}`);
+    }
+  }
+
+  /** The push to show, if any. */
+  livePush(): TutorPush | null {
+    const v = this.cache.peek<TutorPush | null | 'unsupported'>('tutorLive')?.value;
+    return v && v !== 'unsupported' ? v : null;
+  }
+
+  /** Open or ✕: hide it at once and tell the server once (never retried; the server keeps it unseen if this fails). */
+  async markLiveSeen(id: string): Promise<void> {
+    if (this.livePush()?.id !== id) return;
+    this.cache.set('tutorLive', null);
+    this.onChange();
+    try {
+      await this.opts.client().tutorSeen(id);
+    } catch (err) {
+      this.log(`tutorSeen: ${(this.opts.describe?.(err) ?? String(err))}`);
+    }
   }
 
   /** The problem list from the API only, keeping the list page's data (penalties don't change by submitting). */
@@ -277,6 +327,7 @@ export class DataService {
     this.states.clear();
     this.pendingProblems = false;
     this.focused = null;
+    this.liveUnsupported = false;
     this.onChange();
   }
 

@@ -224,12 +224,12 @@ describe('no unused texts', () => {
 
 describe('READMEs', () => {
   const read = (f: string) => readFileSync(join(root, f), 'utf8');
-  it('the README and User Guide are English only (no Thai copies or links since v2.0.0)', () => {
-    for (const f of ['README.md', 'USERGUIDE.md']) expect(read(f)).not.toMatch(/\.th\.(md|png)/);
+  it('the README is English only (no Thai copies or links since v2.0.0)', () => {
+    expect(read('README.md')).not.toMatch(/\.th\.(md|png)|USERGUIDE|DEVGUIDE|SUPPORT\.md/);
     expect(existsSync(join(root, 'README.th.md'))).toBe(false);
   });
   it('every picture exists and has alt text', () => {
-    for (const f of ['README.md', 'USERGUIDE.md']) {
+    for (const f of ['README.md']) {
       const imgs = [...read(f).matchAll(/<img src="([^"]+)"[^>]*alt="([^"]+)"/g)];
       expect(imgs.length, f).toBeGreaterThan(5);
       for (const [, src, alt] of imgs) {

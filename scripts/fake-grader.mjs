@@ -18,7 +18,9 @@
 //
 // Switches, for tests: GET /__log (request lines), GET /__subs (each submission's file and source end);
 // POST /__offline, /__online (every route becomes a reset socket, and back), /__expire (every API token expires now),
-// /__exam/on, /__exam/off (/main/list shows a running contest's countdown).
+// /__exam/on, /__exam/off (/main/list shows a running contest's countdown); /__push/problem, /__push/link (a tutor's
+// live push, as the tutoring server sends it; before the first one /api/v1/tutor/live answers 404 like cafe-grader-web),
+// GET /__seen (push ids marked seen).
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -53,6 +55,8 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
   const log = [];
   let offline = false;
   let exam = false;
+  /** Tutor live push: off (404) until a /__push switch; then the newest push not yet seen. */
+  let live = false; let push = null; const seen = [];
   const tokens = new Set();
   const web = new Set();
   const T = '2026-11-10T10:00:00+07:00';
@@ -102,6 +106,15 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
     if (p === '/__online') { offline = false; return json(res, 200, {}); }
     if (p === '/__expire') { tokens.clear(); return json(res, 200, {}); }
     if (p === '/__exam/on' || p === '/__exam/off') { exam = p.endsWith('on'); return json(res, 200, {}); }
+    if (p === '/__seen') return json(res, 200, seen);
+    if (p === '/__push/problem' || p === '/__push/link') {
+      live = true;
+      const at = new Date().toISOString(), expires_at = new Date(Date.now() + 2 * 3600e3).toISOString(), id = `push${seen.length + 1}${Date.now() % 1e6}`;
+      push = p.endsWith('problem')
+        ? { id, kind: 'problem', problem_id: 47, title: 'hw_raw · Raw sum', message: 'Do this one now', at, expires_at }
+        : { id, kind: 'link', url: '/main/list', title: 'Your problem list', message: '', at, expires_at };
+      return json(res, 200, push);
+    }
     log.push(`${m} ${p}`);
     if (!quiet) console.log(`${m} ${p}`);
     if (offline) return req.socket.destroy();
@@ -128,6 +141,9 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
     }
     const auth = req.headers.authorization?.split(' ').pop();
     if (!auth || !tokens.has(auth)) return json(res, 401, { error: 'Token has expired' });
+    if (p === '/api/v1/tutor/live' && m === 'GET') return live ? json(res, 200, { push: push && !seen.includes(push.id) ? push : null }) : json(res, 404, { error: 'not found' });
+    const sn = /^\/api\/v1\/tutor\/live\/([^/]+)\/seen$/.exec(p);
+    if (sn && m === 'POST' && live) { if (!seen.includes(sn[1])) seen.push(sn[1]); return json(res, 200, {}); }
     if (p === '/api/v1/problems') return json(res, 200, problems());
     if (p === '/api/v1/languages') return json(res, 200, [{ id: 1, name: 'c', pretty_name: 'C', ext: 'c' }, { id: 2, name: 'cpp', pretty_name: 'C++', ext: 'cpp' }, { id: 6, name: 'python', pretty_name: 'Python', ext: 'py' }]);
     let r = /^\/api\/v1\/problems\/(\d+)(?:\/(.*))?$/.exec(p);
