@@ -853,8 +853,16 @@ type Widen<T> = T extends (...args: infer A) => unknown
     ? string
     : { -readonly [K in keyof T]: Widen<T[K]> };
 
-/** A complete translation: tsc fails when a key is missing or a function's parameters differ. */
+/** The full set of texts (English). tsc fails when a translated function's parameters differ. */
 export type Strings = Widen<typeof EN>;
+
+/**
+ * A translation. Since v2.0.0 Thai is no longer kept up to date (the user, 2026-12-15): a text it lacks shows in
+ * English (`setLanguage` lays English down first), so new texts need no Thai.
+ */
+export type Translation<T> = {
+  [K in keyof T]?: T[K] extends (...args: never[]) => unknown ? T[K] : T[K] extends object ? Translation<T[K]> : T[K];
+};
 
 function copy<T>(v: T): T {
   if (v === null || typeof v !== 'object') return v;

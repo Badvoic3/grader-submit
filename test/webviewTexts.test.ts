@@ -36,8 +36,8 @@ describe('webview bundles hold only the texts the webviews show', () => {
 
   it('the sidebar still carries its own texts in both languages', () => {
     expect(bundles['webview/main.ts']).toContain(EN.W.sectionCurrent);
-    expect(bundles['webview/main.ts']).toContain(TH.W.sectionCurrent);
-    expect(bundles['webview/main.ts']).toContain(TH.G.rawSumTip);
+    expect(bundles['webview/main.ts']).toContain(TH.W!.sectionCurrent);
+    expect(bundles['webview/main.ts']).toContain(TH.G!.rawSumTip);
   });
 });
 
@@ -45,8 +45,8 @@ describe('setWebLanguage', () => {
   it('switches the webview tables, and dates follow', async () => {
     const { dateLocale } = await import('../src/shared/i18n');
     setWebLanguage('th');
-    expect(W.sectionCurrent).toBe(TH.W.sectionCurrent);
-    expect(G.rawSumTip).toBe(TH.G.rawSumTip);
+    expect(W.sectionCurrent).toBe(TH.W!.sectionCurrent);
+    expect(G.rawSumTip).toBe(TH.G!.rawSumTip);
     expect(dateLocale()).toBe('th-TH-u-ca-gregory');
     setWebLanguage('en');
     expect(W.sectionCurrent).toBe(EN.W.sectionCurrent);

@@ -1,9 +1,11 @@
-import type { Strings } from './strings';
+import type { Strings, Translation } from './strings';
 
 /**
- * Thai texts (setting `cedtGrader.displayLanguage` = `th`). Same keys and
- * function parameters as `EN` in strings.ts (tsc checks; test/i18n.test.ts
- * checks no text is empty and every placeholder value appears).
+ * Thai texts (setting `cedtGrader.displayLanguage` = `th`). No longer kept up
+ * to date since v2.0.0 (the user, 2026-12-15): new texts get no Thai, and a key
+ * missing here shows in English. Keys and function parameters must still match
+ * `EN` (tsc checks; test/i18n.test.ts checks no text is empty and every
+ * placeholder value appears).
  *
  * Style: natural, polite Thai a student would use, without ครับ/ค่ะ (UI text).
  * Words students use in English stay English: Submit, test case, compile
@@ -12,21 +14,14 @@ import type { Strings } from './strings';
  * Grader content (problem names, compiler messages) is never translated.
  */
 
-/**
- * Keys whose Thai wording is less certain (highlighted on the review page).
- * Everything else was reviewed at checkpoint B (2026-11-03). Add keys here
- * when a new text is translated without review.
- */
-export const TH_REVIEW: readonly string[] = [];
-
-export const TH_HOW_LINKED: Strings['HOW_LINKED'] = {
+export const TH_HOW_LINKED: Translation<Strings['HOW_LINKED']> = {
   chosen: 'คุณเลือกเอง',
   filename: 'ตรงกับชื่อไฟล์',
   folder: 'ตรงกับชื่อโฟลเดอร์',
   suggested: 'แนะนำ',
 };
 
-export const TH_PICK_HOW: Strings['PICK_HOW'] = {
+export const TH_PICK_HOW: Translation<Strings['PICK_HOW']> = {
   chosen: 'เชื่อมไว้',
   filename: 'ตรงกับชื่อไฟล์',
   folder: 'ตรงกับชื่อโฟลเดอร์',
@@ -34,7 +29,7 @@ export const TH_PICK_HOW: Strings['PICK_HOW'] = {
 };
 
 // ===================================================================== host
-export const TH_S: Strings['S'] = {
+export const TH_S: Translation<Strings['S']> = {
   common: {
     ok: 'ตกลง',
     cancel: 'ยกเลิก',
@@ -365,7 +360,7 @@ export const TH_S: Strings['S'] = {
 };
 
 // ================================================================ webviews
-export const TH_W: Strings['W'] = {
+export const TH_W: Translation<Strings['W']> = {
   ago: {
     justNow: 'เมื่อสักครู่',
     minAgo: (m) => `${m} นาทีที่แล้ว`,
@@ -704,7 +699,7 @@ export const TH_W: Strings['W'] = {
   dontMatchThisFolder: 'ไม่ผูกโฟลเดอร์นี้กับโจทย์',
 };
 
-export const TH_W_SOURCE: Strings['W_SOURCE'] = {
+export const TH_W_SOURCE: Translation<Strings['W_SOURCE']> = {
   saved: 'คุณเลือกเอง',
   filename: 'ตรงกับชื่อไฟล์',
   folder: 'ตรงกับชื่อโฟลเดอร์',
@@ -712,7 +707,7 @@ export const TH_W_SOURCE: Strings['W_SOURCE'] = {
 };
 
 // ================================================================ grader / host modules
-export const TH_G: Strings['G'] = {
+export const TH_G: Translation<Strings['G']> = {
   // Verdict words stay as on the website (English), which students already know.
   verdict: {
     waiting: 'Judging',
@@ -807,7 +802,7 @@ export const TH_G: Strings['G'] = {
   downloadTooLarge: (mb) => `ไฟล์มีขนาดใหญ่กว่า ${mb} MB จึงไม่ได้ดาวน์โหลด`,
 };
 
-export const TH_MATCH_SOURCE: Strings['MATCH_SOURCE'] = {
+export const TH_MATCH_SOURCE: Translation<Strings['MATCH_SOURCE']> = {
   saved: 'คุณเลือกเอง',
   filename: 'ตรงกับชื่อไฟล์',
   folder: 'ตรงกับชื่อโฟลเดอร์',
@@ -815,7 +810,7 @@ export const TH_MATCH_SOURCE: Strings['MATCH_SOURCE'] = {
 };
 
 /** Every table, in `EN`'s order. The webviews import only the tables they show (`setWebLanguage`), so the others stay out of their bundles. */
-export const TH: Strings = {
+export const TH: Translation<Strings> = {
   HOW_LINKED: TH_HOW_LINKED,
   PICK_HOW: TH_PICK_HOW,
   S: TH_S,

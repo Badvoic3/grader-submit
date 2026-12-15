@@ -1,7 +1,5 @@
 # Grader Submit
 
-**English** · [ภาษาไทย](README.th.md)
-
 [![Version](https://img.shields.io/visual-studio-marketplace/v/Badvoic3.cedt-grader-submit?style=flat-square&label=Marketplace)](https://marketplace.visualstudio.com/items?itemName=Badvoic3.cedt-grader-submit)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/Badvoic3.cedt-grader-submit?style=flat-square&label=Installs)](https://marketplace.visualstudio.com/items?itemName=Badvoic3.cedt-grader-submit)
 [![CI](https://img.shields.io/github/actions/workflow/status/Badvoic3/cedt-grader-vscode/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Badvoic3/cedt-grader-vscode/actions/workflows/ci.yml)

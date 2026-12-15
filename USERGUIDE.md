@@ -1,7 +1,5 @@
 # Grader Submit — User Guide
 
-**English** · [ภาษาไทย](USERGUIDE.th.md)
-
 [**← Back to README**](README.md) · [**Developer Guide (`DEVGUIDE.md`)**](DEVGUIDE.md) · [**Support (`SUPPORT.md`)**](SUPPORT.md) · [**Changelog (`CHANGELOG.md`)**](CHANGELOG.md)
 
 Grader Submit brings your [cafe-grader-web](https://github.com/nattee/cafe-grader-web) workflow into VS Code. The panel is simple by default: one card for the file you have open, with your score and three buttons, **Read problem**, **Test my code** and **Submit**. Everything else (PDF statements, the built-in test runner, multi-file packages, past submissions, Explorer badges, optional celebrations and break scenes) is one click away.

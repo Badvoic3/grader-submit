@@ -27,8 +27,12 @@
 - **Settings come in two groups:** the eight everyday settings (login name, server, display language, default language, the two submit options, where attachments go, and the fun extras) under **Grader Submit**, everything else under **Grader Submit › Advanced**. No setting was renamed; your values stay.
 - **`cedtGrader.panel.sections` only hides sections now:** the order is fixed, and the account line and the current-problem card are always shown. A list from an older version still hides what it leaves out; its order is no longer used.
 - **`cedtGrader.revealResultAfterSubmit`** now only scrolls the panel to the Result (the Result is always open).
-- **README and User Guide** (English and Thai) describe the new panel, with new pictures.
+- **README and User Guide** describe the new panel, with new pictures.
 - **A shorter Command Palette:** the five per-scene break commands and **Play Celebration** are no longer listed; **Take a Break** opens the scene chosen in `cedtGrader.fun.breakScene`. **Show Request Log** is listed only while `cedtGrader.debugRequests` is on. Keybindings to these commands still work.
+
+### Thai
+- **Thai is no longer kept up to date.** The panel's existing Thai texts stay; texts added from now on show in English when the display language is Thai.
+- **The Thai README and User Guide are gone.** **How to use** and **Troubleshooting** open the English guide in every display language.
 
 ### Attachments
 - **Choose where attachments are saved** (`cedtGrader.attachments.saveTo`): beside the active file (`activeFileFolder`, the default and the old behaviour), at the workspace root (`workspaceRoot`), or in a folder you pick each time (`ask`). Contributed by @atsuiiw.

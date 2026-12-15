@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { needsSave, shouldRevealResult } from '../src/shared/submitOptions';
 import { REPO_URL, TROUBLESHOOTING, troubleshootingUrl, USER_GUIDE, userGuideUrl } from '../src/shared/constants';
-import { currentLang, setLanguage } from '../src/shared/i18n';
+import { setLanguage } from '../src/shared/i18n';
 
 const openedUris: string[] = [];
 vi.mock('vscode', () => ({
@@ -50,16 +50,12 @@ describe('troubleshooting link', () => {
   const slug = (h: string) => h.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s-]/gu, '').replace(/\s/g, '-');
   const headings = (f: string) => [...readFileSync(join(root, f), 'utf8').matchAll(/^#{1,6} (.+)$/gm)].map((m) => slug(m[1]));
 
-  it('points at a heading that exists in each README', () => {
-    for (const lang of ['en', 'th'] as const) {
-      const t = TROUBLESHOOTING[lang];
-      expect(headings(t.file), `${t.file}#${t.anchor}`).toContain(t.anchor);
-    }
+  it('points at a heading that exists in the README (English only since v2.0.0)', () => {
+    expect(headings(TROUBLESHOOTING.file), `${TROUBLESHOOTING.file}#${TROUBLESHOOTING.anchor}`).toContain(TROUBLESHOOTING.anchor);
   });
 
   it('is the repository URL with the anchor encoded', () => {
-    expect(troubleshootingUrl('en')).toBe(`${REPO_URL}/blob/main/README.md#troubleshooting`);
-    expect(troubleshootingUrl('th')).toBe(`${REPO_URL}/blob/main/README.th.md#${encodeURIComponent('การแก้ปัญหาเบื้องต้น')}`);
+    expect(troubleshootingUrl()).toBe(`${REPO_URL}/blob/main/README.md#troubleshooting`);
     expect(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).repository.url).toBe(`${REPO_URL}.git`);
   });
 });
@@ -67,10 +63,11 @@ describe('troubleshooting link', () => {
 describe('user guide ("How to use") link and walkthrough removal', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
-  it('points to USERGUIDE.md / USERGUIDE.th.md on GitHub', () => {
-    expect(USER_GUIDE).toEqual({ en: 'USERGUIDE.md', th: 'USERGUIDE.th.md' });
-    expect(userGuideUrl('en')).toBe(`${REPO_URL}/blob/main/USERGUIDE.md`);
-    expect(userGuideUrl('th')).toBe(`${REPO_URL}/blob/main/USERGUIDE.th.md`);
+  it('points to USERGUIDE.md on GitHub, in English whatever the display language (the Thai guides are gone)', () => {
+    expect(USER_GUIDE).toBe('USERGUIDE.md');
+    expect(userGuideUrl()).toBe(`${REPO_URL}/blob/main/USERGUIDE.md`);
+    expect(existsSync(join(root, 'USERGUIDE.th.md'))).toBe(false);
+    expect(existsSync(join(root, 'README.th.md'))).toBe(false);
   });
 
   it('contributes cedtGrader.openUserGuide in the panel ⋯ menu above Troubleshooting, with no walkthrough left', () => {
@@ -99,7 +96,7 @@ describe('user guide ("How to use") link and walkthrough removal', () => {
       onState: () => ({ dispose() {} }),
       setPanelVisible: () => {},
       openUserGuide: async () => {
-        await vscode.env.openExternal(vscode.Uri.parse(userGuideUrl(currentLang()), true));
+        await vscode.env.openExternal(vscode.Uri.parse(userGuideUrl(), true));
       },
       crash: { report: vi.fn() },
     };
@@ -128,7 +125,7 @@ describe('user guide ("How to use") link and walkthrough removal', () => {
 
     expect(openedUris).toEqual([
       `${REPO_URL}/blob/main/USERGUIDE.md`,
-      `${REPO_URL}/blob/main/USERGUIDE.th.md`,
+      `${REPO_URL}/blob/main/USERGUIDE.md`,
     ]);
   });
 });

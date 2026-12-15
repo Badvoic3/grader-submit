@@ -1,4 +1,4 @@
-import { EN, EN_G, EN_HOW_LINKED, EN_W, EN_W_SOURCE, G, HOW_LINKED, MATCH_SOURCE, PICK_HOW, S, type Strings, W, W_SOURCE } from './strings';
+import { EN, EN_G, EN_HOW_LINKED, EN_W, EN_W_SOURCE, G, HOW_LINKED, MATCH_SOURCE, PICK_HOW, S, type Strings, type Translation, W, W_SOURCE } from './strings';
 import { TH, TH_G, TH_HOW_LINKED, TH_W, TH_W_SOURCE } from './strings.th';
 
 /**
@@ -14,12 +14,12 @@ import { TH, TH_G, TH_HOW_LINKED, TH_W, TH_W_SOURCE } from './strings.th';
 export type Lang = 'en' | 'th';
 export type LangSetting = Lang | 'auto';
 
-/** Registered translations; a language without a table shows English. */
-const TABLES: Partial<Record<Lang, Strings>> = { en: EN, th: TH };
+/** Registered translations; a language without a table shows English, and so does a text a table lacks. */
+const TABLES: Partial<Record<Lang, Translation<Strings>>> = { en: EN, th: TH };
 
 let current: Lang = 'en';
 
-export function registerLanguage(lang: Lang, table: Strings): void {
+export function registerLanguage(lang: Lang, table: Translation<Strings>): void {
   TABLES[lang] = table;
 }
 
@@ -42,16 +42,19 @@ function assign(target: Record<string, unknown>, source: Record<string, unknown>
 export function setLanguage(lang: Lang): void {
   const t = TABLES[lang] ?? EN;
   current = TABLES[lang] ? lang : 'en';
-  const live: [unknown, unknown][] = [
-    [HOW_LINKED, t.HOW_LINKED],
-    [PICK_HOW, t.PICK_HOW],
-    [S, t.S],
-    [W, t.W],
-    [W_SOURCE, t.W_SOURCE],
-    [G, t.G],
-    [MATCH_SOURCE, t.MATCH_SOURCE],
-  ];
-  for (const [target, source] of live) assign(target as Record<string, unknown>, source as Record<string, unknown>);
+  // English first, then the translation over it: a text the translation lacks stays English.
+  for (const table of t === EN ? [EN] : [EN, t]) {
+    const live: [unknown, unknown][] = [
+      [HOW_LINKED, table.HOW_LINKED],
+      [PICK_HOW, table.PICK_HOW],
+      [S, table.S],
+      [W, table.W],
+      [W_SOURCE, table.W_SOURCE],
+      [G, table.G],
+      [MATCH_SOURCE, table.MATCH_SOURCE],
+    ];
+    for (const [target, source] of live) if (source) assign(target as Record<string, unknown>, source as Record<string, unknown>);
+  }
 }
 
 /**
@@ -62,11 +65,13 @@ export function setLanguage(lang: Lang): void {
 export function setWebLanguage(lang: Lang): void {
   current = lang === 'th' ? 'th' : 'en';
   const th = current === 'th';
+  // English first, then Thai over it: a text the Thai table lacks stays English.
   const live: [unknown, unknown][] = [
-    [W, th ? TH_W : EN_W],
-    [W_SOURCE, th ? TH_W_SOURCE : EN_W_SOURCE],
-    [HOW_LINKED, th ? TH_HOW_LINKED : EN_HOW_LINKED],
-    [G, th ? TH_G : EN_G],
+    [W, EN_W],
+    [W_SOURCE, EN_W_SOURCE],
+    [HOW_LINKED, EN_HOW_LINKED],
+    [G, EN_G],
+    ...(th ? ([[W, TH_W], [W_SOURCE, TH_W_SOURCE], [HOW_LINKED, TH_HOW_LINKED], [G, TH_G]] as [unknown, unknown][]) : []),
   ];
   for (const [target, source] of live) assign(target as Record<string, unknown>, source as Record<string, unknown>);
 }

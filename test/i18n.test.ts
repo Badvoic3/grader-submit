@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { currentLang, dateLocale, registerLanguage, resolveLang, setLanguage } from '../src/shared/i18n';
 import { EN, G, S, type Strings, W } from '../src/shared/strings';
-import { TH, TH_REVIEW } from '../src/shared/strings.th';
+import { TH } from '../src/shared/strings.th';
 import { penaltyLabel } from '../src/grader/score';
 import { groupLabel, parseGraderComment, verdictLegend } from '../src/grader/verdicts';
 
@@ -67,10 +67,11 @@ describe('display language', () => {
 
 describe('Thai table (strings.th.ts)', () => {
   type Node = Record<string, unknown>;
+  // Since v2.0.0 Thai may lack keys (they show in English), but never has keys English doesn't.
   const walk = (en: unknown, th: unknown, path: string, out: { path: string; en: unknown; th: unknown }[]) => {
     if (en && typeof en === 'object') {
-      expect(Object.keys(th as Node).sort(), path).toEqual(Object.keys(en as Node).sort());
-      for (const k of Object.keys(en as Node)) walk((en as Node)[k], (th as Node)[k], path ? `${path}.${k}` : k, out);
+      for (const k of Object.keys(th as Node)) expect(Object.keys(en as Node), `${path}.${k}`).toContain(k);
+      for (const k of Object.keys(th as Node)) walk((en as Node)[k], (th as Node)[k], path ? `${path}.${k}` : k, out);
     } else out.push({ path, en, th });
     return out;
   };
@@ -108,14 +109,14 @@ describe('Thai table (strings.th.ts)', () => {
     }
   });
 
-  it('review list names real keys and is empty for release', () => {
-    const paths = leaves.map((l) => l.path);
-    for (const k of TH_REVIEW) expect(paths.some((p) => p === k || p.startsWith(`${k}.`)), k).toBe(true);
-    // Between releases the list holds the new drafts. Once package.json carries the version of the newest
-    // CHANGELOG section (the release bump), every draft must have been reviewed.
-    const version = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8')).version;
-    const newest = /^## (\d+\.\d+\.\d+)/m.exec(readFileSync(join(__dirname, '..', 'CHANGELOG.md'), 'utf8'))?.[1];
-    if (newest === version) expect(TH_REVIEW).toEqual([]);
+  it('a text the Thai table lacks shows in English (Thai is no longer kept up to date)', () => {
+    const partial = { ...TH, W: { ...TH.W } } as Record<string, Record<string, unknown>>;
+    delete partial.W.username;
+    registerLanguage('th', partial as never);
+    setLanguage('th');
+    expect(W.username).toBe('Username');
+    expect(W.logIn).toBe('เข้าสู่ระบบ');
+    setLanguage('en');
   });
 
   it('switching to Thai changes what callers read', () => {
@@ -146,9 +147,9 @@ describe('VS Code texts (package.nls.json)', () => {
     }
   });
 
-  it('package.nls.th.json has exactly the English keys and no empty text', () => {
+  it('package.nls.th.json has only English keys (missing ones show in English) and no empty text', () => {
     const th = JSON.parse(readFileSync(join(root, 'package.nls.th.json'), 'utf8')) as Record<string, string>;
-    expect(Object.keys(th).sort()).toEqual(Object.keys(en).sort());
+    expect(Object.keys(th).filter((k) => !(k in en))).toEqual([]);
     for (const [k, v] of Object.entries(th)) {
       expect(v.trim(), k).not.toBe('');
       expect([...v.matchAll(/\(command:[^)]+\)/g)].map((m) => m[0]), k).toEqual([...en[k].matchAll(/\(command:[^)]+\)/g)].map((m) => m[0]));
@@ -223,24 +224,23 @@ describe('no unused texts', () => {
 
 describe('READMEs', () => {
   const read = (f: string) => readFileSync(join(root, f), 'utf8');
-  it('each README links to the other language at the top', () => {
-    expect(read('README.md').split('\n').slice(0, 4).join('\n')).toContain('[ภาษาไทย](README.th.md)');
-    expect(read('README.th.md').split('\n').slice(0, 4).join('\n')).toContain('[English](README.md)');
+  it('the README and User Guide are English only (no Thai copies or links since v2.0.0)', () => {
+    for (const f of ['README.md', 'USERGUIDE.md']) expect(read(f)).not.toMatch(/\.th\.(md|png)/);
+    expect(existsSync(join(root, 'README.th.md'))).toBe(false);
   });
-  it('every picture exists, has alt text, and the Thai README uses the Thai pictures', () => {
-    for (const f of ['README.md', 'README.th.md']) {
+  it('every picture exists and has alt text', () => {
+    for (const f of ['README.md', 'USERGUIDE.md']) {
       const imgs = [...read(f).matchAll(/<img src="([^"]+)"[^>]*alt="([^"]+)"/g)];
       expect(imgs.length, f).toBeGreaterThan(5);
       for (const [, src, alt] of imgs) {
         expect(existsSync(join(root, src)), src).toBe(true);
         expect(alt.length, src).toBeGreaterThan(20);
-        expect(src.endsWith('.th.png'), src).toBe(f === 'README.th.md');
       }
     }
   });
-  it('both READMEs are packaged; links are rewritten to the public GitHub repo, so the pictures load from there and are not packed', () => {
+  it('the README is packaged; links are rewritten to the public GitHub repo, so the pictures load from there and are not packed', () => {
     const ignore = read('.vscodeignore');
-    for (const line of ['!README.md', '!README.th.md']) expect(ignore).toContain(line);
+    expect(ignore).toContain('!README.md');
     expect(ignore).not.toContain('media/readme'); // the packed README points at GitHub: packed pictures were never shown
     const pkg = JSON.parse(read('package.json'));
     for (const script of [pkg.scripts.package, pkg.scripts.publish]) expect(script).not.toContain('--no-rewrite-relative-links');

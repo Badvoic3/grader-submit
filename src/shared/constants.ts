@@ -23,26 +23,19 @@ export const SERVER_SCORE_CAP = 100;
 /** The extension's GitHub repository (README, user guide, troubleshooting). Keep in sync with package.json `repository`. */
 export const REPO_URL = 'https://github.com/Badvoic3/cedt-grader-vscode';
 
-/** User guide on GitHub per display language. */
-export const USER_GUIDE = {
-  en: 'USERGUIDE.md',
-  th: 'USERGUIDE.th.md',
-} as const;
+/** User guide on GitHub (English only since v2.0.0: the Thai guides are no longer kept, whatever the display language). */
+export const USER_GUIDE = 'USERGUIDE.md';
 
-export function userGuideUrl(lang: keyof typeof USER_GUIDE): string {
-  return `${REPO_URL}/blob/main/${USER_GUIDE[lang]}`;
+export function userGuideUrl(): string {
+  return `${REPO_URL}/blob/main/${USER_GUIDE}`;
 }
 
-/** README troubleshooting section per display language (GitHub heading anchors). */
-export const TROUBLESHOOTING = {
-  en: { file: 'README.md', anchor: 'troubleshooting' },
-  th: { file: 'README.th.md', anchor: 'การแก้ปัญหาเบื้องต้น' },
-} as const;
+/** README troubleshooting section (GitHub heading anchor; English only, like the user guide). */
+export const TROUBLESHOOTING = { file: 'README.md', anchor: 'troubleshooting' } as const;
 
 /** Web address of the troubleshooting section (anchor percent-encoded). */
-export function troubleshootingUrl(lang: keyof typeof TROUBLESHOOTING): string {
-  const t = TROUBLESHOOTING[lang];
-  return `${REPO_URL}/blob/main/${t.file}#${encodeURIComponent(t.anchor)}`;
+export function troubleshootingUrl(): string {
+  return `${REPO_URL}/blob/main/${TROUBLESHOOTING.file}#${encodeURIComponent(TROUBLESHOOTING.anchor)}`;
 }
 
 /** Crash reports (prefilled GitHub issue). Electron's `shell.openExternal` takes at most 2,081 characters on Windows. */

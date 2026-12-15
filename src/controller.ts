@@ -51,7 +51,7 @@ import { MATCH_SOURCE, S, W } from './shared/strings';
 import { KEYS } from './shared/stateKeys';
 import { SecretLedger, type SecretKind, secretKey } from './shared/secrets';
 import { cleanTagFilter, cleanTopicFilter, otherTags } from './shared/tags';
-import { currentLang, resolveLang, setLanguage } from './shared/i18n';
+import { resolveLang, setLanguage } from './shared/i18n';
 import type { CelebrateView, FocusTarget, HistoryEntry, ProblemFilter, ProblemView, ResultView, SubmissionDetailView, TrophiesView, ViewState } from './shared/messages';
 import { Attachments } from './flows/attachments';
 import { CacheCare } from './flows/cache';
@@ -1688,12 +1688,12 @@ export class GraderController implements vscode.Disposable {
 
   /** User guide on GitHub, in the display language. */
   async openUserGuide(): Promise<void> {
-    await vscode.env.openExternal(vscode.Uri.parse(userGuideUrl(currentLang()), true));
+    await vscode.env.openExternal(vscode.Uri.parse(userGuideUrl(), true));
   }
 
   /** README troubleshooting section on GitHub, in the display language. */
   async openTroubleshooting(): Promise<void> {
-    await vscode.env.openExternal(vscode.Uri.parse(troubleshootingUrl(currentLang()), true));
+    await vscode.env.openExternal(vscode.Uri.parse(troubleshootingUrl(), true));
   }
 
   /** Open the read-only statement tab (cached PDF / description; no request when cached). */
