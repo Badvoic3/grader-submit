@@ -558,6 +558,12 @@
             "markdownDescription": "%config.revealResultAfterSubmit.description%",
             "order": 8
           },
+          "cedtGrader.editor.codeLens": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.editor.codeLens.description%",
+            "order": 9
+          },
           "cedtGrader.explorer.badge": {
             "type": "string",
             "default": "score",
@@ -572,32 +578,32 @@
               "%config.explorer.badge.off%"
             ],
             "description": "%config.explorer.badge.description%",
-            "order": 9
+            "order": 10
           },
           "cedtGrader.explorer.colors": {
             "type": "boolean",
             "default": true,
             "description": "%config.explorer.colors.description%",
-            "order": 10
+            "order": 11
           },
           "cedtGrader.fun.celebrate": {
             "type": "boolean",
             "default": true,
             "description": "%config.fun.celebrate.description%",
-            "order": 11
+            "order": 12
           },
           "cedtGrader.fun.breakReminder": {
             "type": "boolean",
             "default": true,
             "description": "%config.fun.breakReminder.description%",
-            "order": 12
+            "order": 13
           },
           "cedtGrader.fun.breakMinutes": {
             "type": "number",
             "default": 90,
             "minimum": 30,
             "description": "%config.fun.breakMinutes.description%",
-            "order": 13
+            "order": 14
           },
           "cedtGrader.fun.breakScene": {
             "type": "string",
@@ -619,13 +625,13 @@
               "%config.fun.breakScene.swarm%"
             ],
             "description": "%config.fun.breakScene.description%",
-            "order": 14
+            "order": 15
           },
           "cedtGrader.fileNamePattern": {
             "type": "string",
             "default": "{name}.{ext}",
             "markdownDescription": "%config.fileNamePattern.description%",
-            "order": 15
+            "order": 16
           },
           "cedtGrader.runner.defaultTimeLimitSeconds": {
             "type": "number",
@@ -633,14 +639,14 @@
             "minimum": 0.1,
             "maximum": 60,
             "markdownDescription": "%config.runner.defaultTimeLimitSeconds.description%",
-            "order": 16
+            "order": 17
           },
           "cedtGrader.runner.defaultMemoryLimitMB": {
             "type": "number",
             "default": 1024,
             "minimum": 1,
             "markdownDescription": "%config.runner.defaultMemoryLimitMB.description%",
-            "order": 17
+            "order": 18
           },
           "cedtGrader.runner.compilerPaths": {
             "type": "object",
@@ -650,7 +656,7 @@
             },
             "scope": "application",
             "markdownDescription": "%config.runner.compilerPaths.description%",
-            "order": 18
+            "order": 19
           },
           "cedtGrader.runner.extraCompileArgs": {
             "type": "object",
@@ -663,27 +669,27 @@
             },
             "scope": "application",
             "markdownDescription": "%config.runner.extraCompileArgs.description%",
-            "order": 19
+            "order": 20
           },
           "cedtGrader.pollIntervalSeconds": {
             "type": "number",
             "default": 5,
             "minimum": 3,
             "description": "%config.pollIntervalSeconds.description%",
-            "order": 20
+            "order": 21
           },
           "cedtGrader.cacheMaxMB": {
             "type": "number",
             "default": 100,
             "minimum": 10,
             "markdownDescription": "%config.cacheMaxMB.description%",
-            "order": 21
+            "order": 22
           },
           "cedtGrader.debugRequests": {
             "type": "boolean",
             "default": false,
             "markdownDescription": "%config.debugRequests.description%",
-            "order": 22
+            "order": 23
           }
         }
       }

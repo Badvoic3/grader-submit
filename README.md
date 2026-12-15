@@ -124,6 +124,7 @@ The Settings editor lists the eight everyday settings (login name, server, displ
 | `cedtGrader.confirmBeforeSubmit` | `true` | Ask once before submitting an auto-matched file; submitting saves the match as your choice. |
 | `cedtGrader.saveBeforeSubmit` | `true` | Save dirty files to disk before submitting so format-on-save runs first. |
 | `cedtGrader.revealResultAfterSubmit` | `true` | Scroll the panel to the **Result** when grading finishes, without stealing editor focus. |
+| `cedtGrader.editor.codeLens` | `false` | Show **Test my code · Submit · Read problem** above the open file's code when the file has a problem. |
 | `cedtGrader.pollIntervalSeconds` | `5` | Seconds between grading checks (minimum `3`, stops after 3 minutes). |
 | `cedtGrader.statementBeside` | `true` | Open problem statements in an editor group beside your code. |
 | `cedtGrader.statementFollowsFile` | `true` | Switch an open statement tab to match the active source file's problem. |

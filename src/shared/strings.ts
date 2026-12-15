@@ -55,6 +55,17 @@ const EN_S = {
     submitAnyway: 'Submit Anyway',
   },
 
+  /** Optional lenses above the code (`cedtGrader.editor.codeLens`): the panel's own words. */
+  lens: {
+    test: 'Test my code',
+    testTip: 'Run the test cases on your computer (Grader: Test My Code)',
+    submit: 'Submit',
+    submitTip: 'Send this file to the grader (Grader: Submit Current File)',
+    grading: 'Grading…',
+    gradingTip: 'Show the result in the panel',
+    read: 'Read problem',
+    readTip: 'Open the problem statement beside the code',
+  },
   files: {
     noLongerExists: (what: string, many: boolean) => `${what} no longer exist${many ? '' : 's'}.`,
     nLinkedFiles: (n: number) => `${n} linked files`,

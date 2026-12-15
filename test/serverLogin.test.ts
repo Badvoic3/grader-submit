@@ -36,6 +36,7 @@ vi.mock('vscode', () => {
     Uri: { parse: uri, file: uri, joinPath: (b: { fsPath?: string } | undefined, ...p: string[]) => uri([...(b?.fsPath ? [b.fsPath] : []), ...p].join('/')) },
     env: { language: 'en', openExternal: v.openExternal },
     commands: { executeCommand: async () => undefined, registerCommand: () => ({ dispose() {} }) },
+    languages: { registerCodeLensProvider: () => ({ dispose() {} }) },
     extensions: { getExtension: () => undefined, onDidChange: v.event },
     window: {
       activeTextEditor: undefined,
@@ -226,6 +227,16 @@ function editSetting(key: string, value: string): void {
   for (const l of v.listeners) l({ affectsConfiguration: () => true });
 }
 const offline = () => new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
+
+describe('shutting down', () => {
+  it('stops a test run that is still going (its program is in its own process group and would outlive the window)', () => {
+    const { c } = start();
+    const runner = (c as unknown as { runner: { stop(): void } }).runner;
+    const stop = vi.spyOn(runner, 'stop');
+    c.dispose();
+    expect(stop).toHaveBeenCalled();
+  });
+});
 
 describe('Clean Up Old Files', () => {
   const asked = () => start().c;

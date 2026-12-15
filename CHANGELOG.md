@@ -26,6 +26,7 @@
 ### Settings and commands
 - **Settings come in two groups:** the eight everyday settings (login name, server, display language, default language, the two submit options, where attachments go, and the fun extras) under **Grader Submit**, everything else under **Grader Submit › Advanced**. No setting was renamed; your values stay.
 - **`cedtGrader.panel.sections` only hides sections now:** the order is fixed, and the account line and the current-problem card are always shown. A list from an older version still hides what it leaves out; its order is no longer used.
+- **Buttons above the code (`cedtGrader.editor.codeLens`, off by default):** **Test my code · Submit · Read problem** as a line above the open file's code.
 - **`cedtGrader.revealResultAfterSubmit`** now only scrolls the panel to the Result (the Result is always open).
 - **README and User Guide** describe the new panel, with new pictures.
 - **A shorter Command Palette:** the five per-scene break commands and **Play Celebration** are no longer listed; **Take a Break** opens the scene chosen in `cedtGrader.fun.breakScene`. **Show Request Log** is listed only while `cedtGrader.debugRequests` is on. Keybindings to these commands still work.

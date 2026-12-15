@@ -52,7 +52,7 @@ Grader Submit runs across two environments connected by typed `postMessage` chan
 | `src/mapping/` | Problem-to-file matcher (`match.ts`), workspace source index (`findByName.ts`), hidden link store (`store.ts`), and folder-role detector (`folderRoles.ts`). |
 | `src/migration/` | One-time `v1.0.x` importer and recoverable cleanup (`importLinks.ts`, `oldFiles.ts`, `cph.ts`). |
 | `src/ui/` | Webview providers and panels (`sidebarProvider.ts`, `testPanel.ts`, `statementPanel.ts`, `breakPanel.ts`, `statusBar.ts`, `compareDocs.ts`). |
-| `src/shared/` | Shared constants (`constants.ts`), typed messages (`messages.ts`), English & Thai string tables (`strings.ts`, `strings.th.ts`, `i18n.ts`), and state keys (`stateKeys.ts`). |
+| `src/shared/` | Shared constants (`constants.ts`), typed messages (`messages.ts`), English string tables and the frozen Thai ones (`strings.ts`, `strings.th.ts`, `i18n.ts`), and state keys (`stateKeys.ts`). |
 | `webview/` | Browser bundles: the sidebar (`main.ts`, one module per section in `panel/`), the Test view (`tests.ts`), the statement viewer (`statement.ts`), the break tab (`break/`), and their stylesheets. |
 | `test/` | Vitest test suites (`*.test.ts`). Tests use local fakes only and never contact a live grader. |
 
@@ -74,7 +74,7 @@ Every module under `src/runner/` is prohibited from importing `vscode` (enforced
 ### Centralization Rules (Enforced by Tests)
 
 - **Tunables (`src/shared/constants.ts`):** Timeouts, cache caps, runner limits, and URLs live in `src/shared/constants.ts`.
-- **User-facing strings (`src/shared/strings.ts` & `src/shared/strings.th.ts`):** All UI labels, tooltips, notifications, and error messages live in the string tables (`test/i18n.test.ts` checks that every key is translated, all placeholders match, and no unused keys remain). The tables are split by who reads them: the host's (`S`, `PICK_HOW`, `MATCH_SOURCE`) and the webviews' (`W`, `W_SOURCE`, `HOW_LINKED`, `G`). Webviews switch theirs with `setWebLanguage`, and `test/webviewTexts.test.ts` fails if a host table gets into a webview bundle. `strings.th.ts` keeps each table as its own `TH_*` constant for the same reason.
+- **User-facing strings (`src/shared/strings.ts`):** All UI labels, tooltips, notifications, and error messages live in the string tables (`test/i18n.test.ts` checks that no unused keys remain). Thai (`src/shared/strings.th.ts`) is no longer kept up to date since v2.0.0: it may lack keys, and a missing Thai text shows in English; the test only checks that the Thai texts it has keep their placeholders. The tables are split by who reads them: the host's (`S`, `PICK_HOW`, `MATCH_SOURCE`) and the webviews' (`W`, `W_SOURCE`, `HOW_LINKED`, `G`). Webviews switch theirs with `setWebLanguage`, and `test/webviewTexts.test.ts` fails if a host table gets into a webview bundle. `strings.th.ts` keeps each table as its own `TH_*` constant for the same reason.
 - **State keys (`src/shared/stateKeys.ts`):** All `globalState` and `workspaceState` keys are registered in `KEYS` (`test/stateKeys.test.ts`).
 
 ---
@@ -111,5 +111,5 @@ The `swarm` break scene (`webview/breakScenes.ts`) uses our own 2D grid-fluid im
 
 1. Create a branch from `main` and make your changes in focused commits.
 2. Add or update unit tests in `test/*.test.ts` (including `vi.mock('vscode')` tests for host/UI wiring).
-3. If you add or change user-facing text, update both `src/shared/strings.ts` and `src/shared/strings.th.ts` (and `package.nls.json` / `package.nls.th.json` for manifest strings).
+3. If you add or change user-facing text, update `src/shared/strings.ts` (and `package.nls.json` for manifest strings). No Thai is needed; if you change an English text whose Thai no longer fits, delete that Thai key so English shows.
 4. Run `npm run check` (`npm run build && npm test`) and verify that all tests and type checks pass before opening a pull request.

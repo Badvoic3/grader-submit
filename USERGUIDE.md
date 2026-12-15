@@ -204,6 +204,7 @@ Click **Read problem** on the card (or run `Grader: Open Problem Statement`) to 
 - The language shows in **Submit**'s tooltip. A dropdown appears on the card only when no language is chosen yet; to change it, use **⋯ → Change language…**.
 - With `cedtGrader.saveBeforeSubmit` on (`true`), the file is saved before upload so formatters run first.
 - No keys are bound by default. To submit or run tests from the keyboard, bind **Grader: Submit Current File** or **Grader: Test My Code** in **Keyboard Shortcuts**.
+- **Buttons above the code (`cedtGrader.editor.codeLens`, off by default):** turn it on to get **Test my code · Submit · Read problem** as a line above the open file's code, the same as the card's buttons. It shows only on the open file while its problem is known.
 
 ### The Result
 

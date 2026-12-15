@@ -57,6 +57,7 @@
   "config.confirmBeforeSubmit.description": "Ask once before submitting a file whose problem was matched automatically (by file name or folder name). Submitting saves the match as your choice, so it isn't asked again. Problems you chose yourself are never asked; suggestions always are.",
   "config.saveBeforeSubmit.description": "Save the file before submitting, so the grader gets exactly what is on disk. Save actions such as format on save run first. Turn off to submit the editor's text without saving.",
   "config.revealResultAfterSubmit.description": "When grading finishes, scroll the panel to the **Result**. Keyboard focus stays in your editor.",
+  "config.editor.codeLens.description": "Show **Test my code · Submit · Read problem** above the open file's code when the file has a problem. Off by default; the panel has the same buttons.",
   "config.debugRequests.description": "Log every grader request (method, path, status) and cache hit/miss to the **Grader Submit: Requests** output channel, to check request counts. Never logs passwords or tokens.",
   "config.statementBeside.description": "Open problem statements in an editor tab beside your code.",
   "config.panelOpenOnStartup.description": "Open the panel when a window starts. Your cursor stays where it is.",

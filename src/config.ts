@@ -29,6 +29,8 @@ export interface GraderConfig {
   revealResultAfterSubmit: boolean;
   /** File-name pattern for New file / Rename / exact matching (invalid → default, with the reason). */
   fileNamePattern: PatternCheck;
+  /** Test · Submit · Read problem above the open file's code (`cedtGrader.editor.codeLens`, default off). */
+  editorCodeLens: boolean;
   /** Panel sections not hidden by `cedtGrader.panel.sections` (the order is fixed: `visibleSections`). */
   panelSections: SectionId[];
   /** Compact panel (`cedtGrader.panel.compact`). */
@@ -100,6 +102,7 @@ export function readConfig(): GraderConfig {
     displayLanguage: ((v) => (v === 'th' || v === 'auto' ? v : 'en'))(c.get<string>('displayLanguage', 'en')),
     saveBeforeSubmit: c.get<boolean>('saveBeforeSubmit', true) !== false,
     revealResultAfterSubmit: c.get<boolean>('revealResultAfterSubmit', true) !== false,
+    editorCodeLens: c.get<boolean>('editor.codeLens', false) === true,
     panelSections: normalizeSections(c.get<unknown>('panel.sections')),
     panelCompact: c.get<boolean>('panel.compact', false) === true,
     panelLook: ((wb) => lookView(c.get<string>('panel.look', 'subtle'), {

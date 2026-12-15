@@ -6,6 +6,8 @@ import { StatementStore } from './data/statementStore';
 import { StatementPanels } from './ui/statementPanel';
 import { CompareDocs } from './ui/compareDocs';
 import { TestPanel } from './ui/testPanel';
+import { GraderCodeLens } from './ui/codeLens';
+import { lensItems, lensKey } from './flows/codeLens';
 import {
   AuthError,
   chooseLanguage,
@@ -91,6 +93,9 @@ export class GraderController implements vscode.Disposable {
   private client: GraderProvider;
   readonly data: DataService;
   private readonly mapping: MappingStore;
+  /** Optional Test · Submit · Read problem above the code (step 5b); refreshed only when `lensKey` changes. */
+  private readonly codeLens: GraderCodeLens;
+  private lastLensKey = '';
   private readonly listeners = new Set<Listener>();
   private readonly disposables: vscode.Disposable[] = [];
   private readonly output: vscode.OutputChannel;
@@ -181,6 +186,9 @@ export class GraderController implements vscode.Disposable {
     crash.onChange = () => this.emit();
     crash.panelReady = () => this.isStarted && this.panelVisible;
     this.mapping = new MappingStore(ctx);
+    this.codeLens = new GraderCodeLens((uri) =>
+      lensItems({ enabled: this.cfg.editorCodeLens, loggedIn: this.accountStatus === 'logged-in', isOpenFile: !!this.fileUri && uri.fsPath === this.fileUri.fsPath, hasProblem: !!this.currentProblem(), grading: this.submitFlow.busy }),
+    );
     this.client = this.makeClient();
     crash.privateInfo = () => ({ username: this.cfg.username, baseUrl: this.cfg.baseUrl, fullName: this.client.user?.fullName });
     this.data = new DataService({
@@ -314,6 +322,8 @@ export class GraderController implements vscode.Disposable {
       this.output,
       this.statements,
       this.testPanel,
+      this.codeLens,
+      vscode.languages.registerCodeLensProvider({ scheme: 'file' }, this.codeLens),
       vscode.window.onDidChangeActiveTextEditor((e) => {
         if (e && e.document.uri.scheme === 'file') void this.setActiveFile(e.document.uri);
       }),
@@ -539,6 +549,8 @@ export class GraderController implements vscode.Disposable {
 
   dispose(): void {
     this.submitFlow.stop();
+    // A test program runs in its own process group: stop it here, or a window closed or reloaded mid-run leaves it running.
+    this.runner.stop();
     this.endReplay();
     this.badges.dispose();
     this.breakReminder.dispose();
@@ -732,10 +744,20 @@ export class GraderController implements vscode.Disposable {
 
   private emit(): void {
     this.badges?.sync();
+    this.syncCodeLens();
     const s = this.safeState();
     if (!s) return;
     for (const l of this.listeners) l(s);
     this.testPanel.update();
+  }
+
+  /** Ask VS Code for the lenses again only when what decides them changed (emit runs often). */
+  private syncCodeLens(): void {
+    if (!this.codeLens) return; // emit during construction
+    const key = lensKey({ enabled: this.cfg.editorCodeLens, loggedIn: this.accountStatus === 'logged-in', file: this.fileUri?.fsPath ?? null, hasProblem: !!this.currentProblem(), grading: this.submitFlow.busy });
+    if (key === this.lastLensKey) return;
+    this.lastLensKey = key;
+    this.codeLens.refresh();
   }
 
   /** Errors outside a request (e.g. activation) go to the extension's output channel, not the console. */
@@ -1441,19 +1463,20 @@ export class GraderController implements vscode.Disposable {
       await this.refreshProblems(false);
     }
     if (!this.problems.length) return;
-    const pick = await vscode.window.showQuickPick(
-      this.problems.map((p) => {
-        const s = summarize(p);
-        return {
-          label: p.name,
-          description: p.fullName !== p.name ? p.fullName : undefined,
-          detail: `#${p.id}${s.counted !== null ? S.files.counted(s.counted) : ''}`,
-          id: p.id,
-        };
-      }),
-      { placeHolder: S.files.problemFor(this.fileUri.path.split('/').pop() ?? ''), matchOnDescription: true, matchOnDetail: true },
-    );
+    const pick = await vscode.window.showQuickPick(this.problemPickItems(), { placeHolder: S.files.problemFor(this.fileUri.path.split('/').pop() ?? ''), matchOnDescription: true, matchOnDetail: true });
     if (pick) await apply(pick.id);
+  }
+
+  private problemPickItems(): (vscode.QuickPickItem & { id: number })[] {
+    return this.problems.map((p) => {
+      const s = summarize(p);
+      return {
+        label: p.name,
+        description: p.fullName !== p.name ? p.fullName : undefined,
+        detail: `#${p.id}${s.counted !== null ? S.files.counted(s.counted) : ''}`,
+        id: p.id,
+      };
+    });
   }
 
   // ------------------------------------------------- panel actions (flows)
