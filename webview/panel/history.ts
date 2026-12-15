@@ -65,7 +65,7 @@ export function historyRow(h: HistoryEntry, s: ViewState): HTMLElement {
     el('div', { class: 'row history-line' },
     el('button', { class: 'history-row grow', type: 'button', 'aria-expanded': String(open), title: W.submissionTip(h.submissionId, exact(h.submittedAt)), onclick: () => send({ type: 'toggleSubmission', submissionId: h.submissionId }) },
       icon(open ? 'chevron-down' : 'chevron-right'),
-      el('span', { class: 'mono muted' }, h.number !== null ? `${h.number}.` : `#${h.submissionId}`),
+      el('span', { class: 'code muted history-n' }, h.number !== null ? String(h.number) : `#${h.submissionId}`),
       (() => {
         const st = scoreText(h.points, activeRawSum());
         const tip = h.compileError ? W.compilationError : st.tip ? `${st.text}. ${st.tip}` : st.text;
@@ -75,7 +75,7 @@ export function historyRow(h: HistoryEntry, s: ViewState): HTMLElement {
       h.counted ? el('span', { class: `badge counted ${scoreClass(s.problem?.score.counted ?? h.points, activeRawSum())}`, title: W.countedTip, 'aria-label': W.countedLabel }, icon('star-full'), el('span', { class: 'counted-text' }, W.counted)) : null,
       el('span', { class: 'grow ellipsis' },
         h.verdicts.length
-          ? el('span', { class: 'muted small', title: W.testsPassed(h.verdicts.filter((v) => v.ok).length, h.verdicts.length) }, `${h.verdicts.filter((v) => v.ok).length}/${h.verdicts.length}`)
+          ? el('span', { class: 'muted small code', title: W.testsPassed(h.verdicts.filter((v) => v.ok).length, h.verdicts.length) }, `${h.verdicts.filter((v) => v.ok).length}/${h.verdicts.length}`)
           : h.compileError
             ? el('span', { class: 'muted small' }, W.compileError)
             : h.comment

@@ -85,11 +85,11 @@ export function scoreBlock(s: ViewState, sc: ScoreView): HTMLElement {
     ),
     counted ? cardStrip(counted.verdicts) : null,
   );
-  const box = el('div', { class: 'score-box' }, block);
+  // Inside the block (4g): it is about this score, so it stays with it.
   if (sc.latestBelowCounted && sc.latest !== null && sc.counted !== null) {
-    box.append(el('p', { class: 'hint' }, icon('info'), ' ', W.latestBelowBest(fmt(sc.latest), fmt(sc.counted))));
+    block.append(el('p', { class: 'score-note small muted' }, W.latestBelowBest(fmt(sc.latest), fmt(sc.counted))));
   }
-  return box;
+  return el('div', { class: 'score-box' }, block);
 }
 
 /** The counted submission's tests across the width (up to 12 stretch; more wrap at the tile size). */

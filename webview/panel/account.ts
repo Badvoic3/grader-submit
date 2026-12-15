@@ -86,6 +86,7 @@ export const loginForm = el(
       send({ type: 'login', username: loginUser.value, password, remember: loginRemember.checked, ...(serverOpen ? { server: loginServer.value } : {}) });
     },
   },
+  el('h2', { class: 'login-title' }, W.loginTitle),
   serverField,
   el('label', { for: 'login-user' }, W.username),
   loginUser,

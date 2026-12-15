@@ -393,6 +393,7 @@ export const EN_W = {
   userOnHost: (user: string | number, host: string | number) => `${user} on ${host}`,
   logOut: "Log out",
   server: "Server",
+  loginTitle: 'Log in to the grader',
   useAnotherServer: 'Use another server',
   useAnotherServerTip: "Log in to a cafe-grader-web server other than this one",
   moreActions: 'More actions',
@@ -561,8 +562,8 @@ export const EN_W = {
   /** "Tags" dropdown (the problems' other tags, several at once). */
   tagsFilter: 'Tags',
   tagMatch: 'Match',
-  tagMatchAny: 'Any (OR)',
-  tagMatchAll: 'All (AND)',
+  tagMatchAny: 'Any of these',
+  tagMatchAll: 'All of these',
   tagMatchAnyTip: 'Show problems that have at least one of the chosen tags',
   tagMatchAllTip: 'Show problems that have every chosen tag',
   clearTags: 'Clear',

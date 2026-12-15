@@ -794,7 +794,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.querySelectorAll('#sec-problems .problem-row:not([hidden])')).toHaveLength(1);
     expect(doc.querySelector('#sec-problems .filter-toggle')!.textContent).toBe('Filter (2)');
     // Any / All
-    const all = [...doc.querySelectorAll<HTMLButtonElement>('#sec-problems .tag-menu .seg')].find((b) => b.textContent === 'All (AND)')!;
+    const all = [...doc.querySelectorAll<HTMLButtonElement>('#sec-problems .tag-menu .seg')].find((b) => b.textContent === 'All of these')!;
     all.click();
     expect(sent.at(-1)).toEqual({ type: 'setFilter', filter: { status: 'all', topic: null, tags: ['Graph', 'DFS'], tagMode: 'and' } });
     // Clear
