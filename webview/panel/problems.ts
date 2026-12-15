@@ -13,7 +13,8 @@ import { MenuItem, button, closeContextMenu, ctxToggle, hooks, iconButton, openC
 export const problemFilter = el('input', { type: 'search', placeholder: W.filterPlaceholder, 'aria-label': W.filterProblems, spellcheck: 'false', value: ui.filter });
 export const problemSearch = el('div', { class: 'search-box' }, icon('search'), problemFilter);
 
-export const sProblems = section('problems', W.sectionProblems, [iconButton('refresh', W.refreshProblems, () => send({ type: 'refreshProblems' }))]);
+// Layout A: folded by default at the bottom ("All problems 7"); a choice to open it is remembered.
+export const sProblems = section('problems', W.sectionProblems, [iconButton('refresh', W.refreshProblems, () => send({ type: 'refreshProblems' }))], true);
 /** Right-click on a problem row: the row's icons, plus linking the open file and the website. */
 export function rowMenuItems(p: ProblemView, s: ViewState): MenuItem[] {
   const fileName = s.file?.name;
@@ -150,6 +151,7 @@ export function renderProblems(s: ViewState): void {
   const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.focus;
   b.replaceChildren();
   const P = s.problems;
+  sProblems.count.textContent = P.loaded && P.items.length ? String(P.items.length) : '';
   if (!P.loaded) {
     if (P.loading) b.append(el('p', { class: 'muted' }, icon('loading', 'codicon-modifier-spin'), ' ', W.loadingProblems));
     else if (s.account.status !== 'logged-in' && !s.account.hasSavedPassword) b.append(el('p', { class: 'muted' }, W.logInToSeeProblems));
@@ -157,14 +159,10 @@ export function renderProblems(s: ViewState): void {
     if (P.error) b.append(el('div', { class: 'error' }, icon('error'), ' ', P.error));
     return;
   }
-  b.append(statusFilter(P.filter), el('div', { class: 'filter-row' }, problemSearch, sortButton(P.filter)));
-  if (P.topics.length || P.tags.length) {
-    b.append(el('div', { class: 'filter-chips' },
-      P.topics.length ? topicFilter(P.filter, P.topics, P.topicClickOrder ?? 'showFirst') : null,
-      P.tags.length ? tagToggle(P.filter) : null,
-    ));
-  }
-  if (P.tags.length && tagMenuOpen) b.append(tagMenu(P.filter, P.tags));
+  // The Filter button only when there is something to filter by (topics or tags).
+  const filterable = P.topics.length > 0 || P.tags.length > 0;
+  b.append(statusFilter(P.filter), el('div', { class: 'filter-row' }, problemSearch, filterable ? filterButton(P) : null, sortButton(P.filter)));
+  if (filterOpen && filterable) b.append(filterPanel(P));
   const hits = problemHits(s);
   b.append(problemList.viewport);
   problemList.setItems(hits, knownKeys(s));
@@ -179,6 +177,7 @@ export function renderProblems(s: ViewState): void {
   if (P.error) b.append(el('div', { class: 'error' }, icon('error'), ' ', P.error));
 }
 
+/** All, Not done (untried or below 100), In progress (submitted, below 100), Done (the user's pick, 2026-12-15). */
 export const STATUS_FILTERS: { key: ProblemFilter['status']; label: string; tip: string }[] = [
   { key: 'all', label: W.all, tip: W.allProblems },
   { key: 'unsolved', label: W.unsolved, tip: W.unsolvedTip },
@@ -187,10 +186,11 @@ export const STATUS_FILTERS: { key: ProblemFilter['status']; label: string; tip:
 ];
 
 export function statusFilter(f: ProblemFilter): HTMLElement {
+  const lit = f.status;
   return radioGroup(el('div', { class: 'segmented', role: 'radiogroup', 'aria-label': W.filterProblemsByStatus },
     ...STATUS_FILTERS.map((x) =>
       el('button', {
-        class: `seg${f.status === x.key ? ' active' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(f.status === x.key), title: x.tip,
+        class: `seg${lit === x.key ? ' active' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(lit === x.key), title: x.tip,
         'data-focus': `status-${x.key}`,
         onclick: () => send({ type: 'setFilter', filter: { ...f, status: x.key } }),
       }, x.label),
@@ -240,23 +240,39 @@ export function topicFilter(f: ProblemFilter, topics: { name: string; descriptio
   );
 }
 
-/** The "Tags" dropdown is open (local UI state; it stays open while ticking several tags). */
-export let tagMenuOpen = false;
+/** The Filter panel is open (local UI state; it stays open while ticking several topics or tags). */
+export let filterOpen = false;
+
+/** How many filters other than the status and the search are on (the Filter button shows it). */
+export function filterCount(f: ProblemFilter): number {
+  const topics = new Set([...(f.topicsIn ?? []), ...(f.topic ? [f.topic] : []), ...(f.topicsOut ?? [])]);
+  return topics.size + (f.tags?.length ?? 0);
+}
+
+/** "Filter" (or "Filter (2)"): opens the topics and the tags in one panel. */
+export function filterButton(P: ViewState['problems']): HTMLElement {
+  const n = filterCount(P.filter);
+  return el('button', {
+    class: `filter-toggle${n ? ' active' : ''}`, type: 'button', 'aria-expanded': String(filterOpen), title: W.filterTip,
+    'aria-label': n ? W.filterN(n) : W.filterBtn, 'data-focus': 'filter-toggle',
+    onclick: () => { filterOpen = !filterOpen; hooks.forceRender(); },
+  }, icon('filter'), el('span', { class: 'filter-word' }, W.filterBtn), n ? el('span', { class: 'filter-n' }, ` (${n})`) : null);
+}
+
+/** The open Filter panel: the topic pills, then the tags (several at once, Any / All). */
+export function filterPanel(P: ViewState['problems']): HTMLElement {
+  const f = P.filter;
+  return el('div', { class: 'filter-panel', role: 'group', 'aria-label': W.filterBtn,
+    onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Escape') { filterOpen = false; hooks.forceRender(); document.querySelector<HTMLElement>('[data-focus="filter-toggle"]')?.focus(); } },
+  },
+    P.topics.length ? el('div', { class: 'filter-group' }, el('div', { class: 'small muted' }, W.topicsHeading), el('div', { class: 'filter-chips' }, topicFilter(f, P.topics, P.topicClickOrder ?? 'showFirst'))) : null,
+    P.tags.length ? tagMenu(f, P.tags) : null,
+  );
+}
 
 /** Change the chosen tags or how they match, keeping the rest of the filter. */
 export function setTags(f: ProblemFilter, next: Partial<ProblemFilter>): void {
   send({ type: 'setFilter', filter: { ...f, tags: f.tags ?? [], tagMode: f.tagMode ?? 'or', ...next } });
-}
-
-/** The "Tags" button, last on the row of topic pills; `tagMenu` opens below that row. */
-export function tagToggle(f: ProblemFilter): HTMLElement {
-  const chosen = f.tags ?? [];
-  const label = chosen.length ? W.tagsChosen(chosen.join((f.tagMode ?? 'or') === 'and' ? ' + ' : ' / ')) : W.tagsFilter;
-  return el('button', {
-    class: `tag-toggle${chosen.length ? ' active' : ''}`, type: 'button', 'aria-expanded': String(tagMenuOpen), title: W.tagsFilterTip,
-    'data-focus': 'tag-toggle',
-    onclick: () => { tagMenuOpen = !tagMenuOpen; hooks.forceRender(); },
-  }, icon('tag'), el('span', { class: 'ellipsis' }, label), icon(tagMenuOpen ? 'chevron-up' : 'chevron-down'));
 }
 
 /**
@@ -270,10 +286,9 @@ export function tagMenu(f: ProblemFilter, tags: string[]): HTMLElement {
     { key: 'or', label: W.tagMatchAny, tip: W.tagMatchAnyTip },
     { key: 'and', label: W.tagMatchAll, tip: W.tagMatchAllTip },
   ];
-  return el('div', { class: 'tag-menu', role: 'group', 'aria-label': W.tagsFilter,
-    onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Escape') { tagMenuOpen = false; hooks.forceRender(); document.querySelector<HTMLElement>('[data-focus="tag-toggle"]')?.focus(); } },
-  },
+  return el('div', { class: 'tag-menu', role: 'group', 'aria-label': W.tagsFilter },
     el('div', { class: 'tag-menu-head' },
+      el('span', { class: 'small muted tag-menu-title' }, W.tagsFilter),
       el('span', { class: 'small muted' }, W.tagMatch),
       radioGroup(el('div', { class: 'segmented', role: 'radiogroup', 'aria-label': W.tagMatch },
         ...modes.map((m) => el('button', {

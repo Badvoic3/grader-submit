@@ -735,7 +735,8 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const st = { ...loggedIn, problems: { ...loggedIn.problems, topics: [{ name: 'ComProg', description: null }] } };
     post(st);
     const segs = [...doc.querySelectorAll<HTMLButtonElement>('#sec-problems .segmented .seg')];
-    expect(segs.map((b) => b.textContent)).toEqual(['All', 'Unsolved', 'In progress', 'Solved']);
+    expect(segs.map((b) => b.textContent)).toEqual(['All', 'Not done', 'In progress', 'Done']);
+    doc.querySelector<HTMLButtonElement>('#sec-problems .filter-toggle')!.click(); // the topic pills are in the Filter panel
     segs[1].click();
     expect(sent.at(-1)).toEqual({ type: 'setFilter', filter: { status: 'unsolved', topic: null } });
     post({ ...st, problems: { ...st.problems, filter: { status: 'unsolved', topic: null } } });
@@ -772,7 +773,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.querySelector('#sec-problems')!.textContent).not.toMatch(/Random/);
   });
 
-  it('problem rows show their tags; the Tags dropdown filters by several other tags with Any / All', () => {
+  it('problem rows show their tags; the Filter panel filters by several other tags with Any / All', () => {
     const { doc, sent, post } = boot();
     const items = loggedIn.problems.items.map((p, i) => ({ ...p, tags: i === 0 ? ['ComProg', 'Graph', 'DFS'] : ['BFS'] }));
     const st = { ...loggedIn, problems: { ...loggedIn.problems, items, topics: [{ name: 'ComProg', description: null }], tags: ['BFS', 'DFS', 'Graph'] } };
@@ -780,18 +781,18 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const firstRow = doc.querySelector('#sec-problems .problem-row:not([hidden])')!;
     expect([...firstRow.querySelectorAll('.problem-tags .tag')].map((t) => t.textContent)).toEqual(['ComProg', 'Graph', 'DFS']);
     expect(firstRow.querySelector('.problem-main')!.getAttribute('aria-label')).toContain('tags: ComProg, Graph, DFS');
-    // closed: one toggle; open it
-    const toggle = doc.querySelector<HTMLButtonElement>('#sec-problems .tag-toggle')!;
-    expect(toggle.textContent).toContain('Tags');
+    // closed: the Filter button; open it
+    const toggle = doc.querySelector<HTMLButtonElement>('#sec-problems .filter-toggle')!;
+    expect(toggle.textContent).toBe('Filter');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     toggle.click();
-    const boxes = [...doc.querySelectorAll<HTMLInputElement>('#sec-problems .tag-option input[type=checkbox]')];
+    const boxes = [...doc.querySelectorAll<HTMLInputElement>('#sec-problems .tag-list .tag-option input[type=checkbox]')];
     expect(boxes.map((b) => b.parentElement!.textContent)).toEqual(['BFS', 'DFS', 'Graph']);
     boxes[2].click();
     expect(sent.at(-1)).toEqual({ type: 'setFilter', filter: { status: 'all', topic: null, tags: ['Graph'], tagMode: 'or' } });
     post({ ...st, problems: { ...st.problems, filter: { status: 'all', topic: null, tags: ['Graph', 'DFS'], tagMode: 'or' } } });
     expect(doc.querySelectorAll('#sec-problems .problem-row:not([hidden])')).toHaveLength(1);
-    expect(doc.querySelector('#sec-problems .tag-toggle')!.textContent).toContain('Graph / DFS');
+    expect(doc.querySelector('#sec-problems .filter-toggle')!.textContent).toBe('Filter (2)');
     // Any / All
     const all = [...doc.querySelectorAll<HTMLButtonElement>('#sec-problems .tag-menu .seg')].find((b) => b.textContent === 'All (AND)')!;
     all.click();
@@ -806,7 +807,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const win = dom.window;
     post(loggedIn);
     const segs = () => [...doc.querySelectorAll<HTMLButtonElement>('#sec-problems .segmented .seg')];
-    expect(segs().map((b) => b.tabIndex)).toEqual([0, -1, -1, -1]);
+    expect(segs().map((b) => b.tabIndex)).toEqual([0, -1, -1, -1]); // All | Not done | In progress | Done, All chosen
     segs()[0].focus();
     const press = (key: string) => doc.activeElement!.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     press('ArrowRight');
@@ -1142,31 +1143,27 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.activeElement).toBe(btn());
   });
 
-  it('search and sort share one row; Tags sits with the topic pills and opens below them', () => {
+  it('search, Filter and sort share one row; the Filter panel opens below it with the topics and the tags', () => {
     const { doc, post } = boot();
     const st = { ...loggedIn, problems: { ...loggedIn.problems, topics: [{ name: 'ComProg', description: null }], tags: ['BFS'] } };
     post(st);
     const row = doc.querySelector('#sec-problems .filter-row')!;
     expect(row.querySelector('input[type=search]')).not.toBeNull();
+    expect(row.querySelector('.filter-toggle')).not.toBeNull();
     expect(row.querySelector('.sort-btn')).not.toBeNull();
-    const chips = doc.querySelector('#sec-problems .filter-chips')!;
-    expect(chips.querySelector('.topics .topic')).not.toBeNull();
-    expect(chips.querySelector('.topics .tag-toggle')).toBeNull(); // the topics group holds topics only
-    expect(chips.querySelector('.tag-toggle')).not.toBeNull();
-    chips.querySelector<HTMLButtonElement>('.tag-toggle')!.click();
-    const menu = doc.querySelector('#sec-problems .tag-menu')!;
-    expect(doc.querySelector('#sec-problems .filter-chips')!.contains(menu)).toBe(false);
-    expect(doc.querySelector('#sec-problems .filter-chips')!.nextElementSibling).toBe(menu);
-    doc.querySelector<HTMLButtonElement>('#sec-problems .tag-toggle')!.click();
-
-    // Tags without topics: the row holds the button alone.
-    post({ ...st, problems: { ...st.problems, topics: [] } });
-    const only = doc.querySelector('#sec-problems .filter-chips')!;
-    expect(only.querySelector('.tag-toggle')).not.toBeNull();
-    expect(only.querySelector('.topics')).toBeNull();
-    // Neither: no empty row.
+    expect(doc.querySelector('#sec-problems .filter-panel')).toBeNull(); // closed: no pills on show
+    row.querySelector<HTMLButtonElement>('.filter-toggle')!.click();
+    const panel = doc.querySelector('#sec-problems .filter-panel')!;
+    expect(doc.querySelector('#sec-problems .filter-row')!.nextElementSibling).toBe(panel);
+    expect(panel.querySelector('.topics .topic')).not.toBeNull();
+    expect(panel.querySelector('.tag-menu')).not.toBeNull();
+    // A topic on counts on the button.
+    post({ ...st, problems: { ...st.problems, filter: { status: 'all', topic: null, topicsIn: ['ComProg'], topicsOut: [] } } });
+    expect(doc.querySelector('#sec-problems .filter-toggle')!.textContent).toBe('Filter (1)');
+    // Neither topics nor tags: no Filter button at all.
     post({ ...st, problems: { ...st.problems, topics: [], tags: [] } });
-    expect(doc.querySelector('#sec-problems .filter-chips')).toBeNull();
+    expect(doc.querySelector('#sec-problems .filter-toggle')).toBeNull();
+    expect(doc.querySelector('#sec-problems .filter-panel')).toBeNull();
   });
 
   it('same-name notice: rows never move when the active file changes; "Don\'t match this file" for a name match', () => {
@@ -1524,13 +1521,17 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(sec.querySelector('.result-details')!.textContent).toContain('#2460977');
   });
 
-  it('layout A: Past submissions is folded by default and shows how many there are', () => {
+  it('layout A: Past submissions and All problems are folded by default and show how many there are', () => {
     const { doc, post } = boot();
     post(loggedIn);
     const h = doc.querySelector<HTMLDetailsElement>('#sec-history')!;
     expect(h.open).toBe(false);
     expect(h.querySelector('summary .section-title')!.textContent).toBe('Past submissions');
     expect(h.querySelector('summary .section-count')!.textContent).toBe(String(loggedIn.history.items.length));
+    const p = doc.querySelector<HTMLDetailsElement>('#sec-problems')!;
+    expect(p.open).toBe(false);
+    expect(p.querySelector('summary .section-title')!.textContent).toBe('All problems');
+    expect(p.querySelector('summary .section-count')!.textContent).toBe(String(loggedIn.problems.items.length));
   });
 
   it('a file with no problem: "Which problem is <file> for?", the picker and Find it for me', () => {

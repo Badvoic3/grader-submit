@@ -17,7 +17,7 @@ import type { Strings } from './strings';
  * Everything else was reviewed at checkpoint B (2026-11-03). Add keys here
  * when a new text is translated without review.
  */
-export const TH_REVIEW: readonly string[] = ['W.lastSubmit', 'W.lastSubmitAgo', 'W.andMore', 'W.details'];
+export const TH_REVIEW: readonly string[] = ['W.lastSubmit', 'W.lastSubmitAgo', 'W.andMore', 'W.details', 'W.filterBtn', 'W.filterN', 'W.filterTip', 'W.topicsHeading'];
 
 export const TH_HOW_LINKED: Strings['HOW_LINKED'] = {
   chosen: 'คุณเลือกเอง',
@@ -551,8 +551,6 @@ export const TH_W: Strings['W'] = {
   sortedBy: (order) => `เรียงลำดับโจทย์: ${order}`,
   filterProblemsByTopic: 'กรองโจทย์ตามหัวข้อ',
   tagsFilter: 'แท็ก',
-  tagsChosen: (names) => `แท็ก: ${names}`,
-  tagsFilterTip: 'กรองด้วยแท็กอื่นๆ ของโจทย์ (เลือกได้หลายแท็ก)',
   tagMatch: 'เงื่อนไข',
   tagMatchAny: 'แท็กใดก็ได้ (OR)',
   tagMatchAll: 'ครบทุกแท็ก (AND)',
@@ -599,6 +597,10 @@ export const TH_W: Strings['W'] = {
     noTopics: 'ความคืบหน้าแยกตามหมวดจะแสดงเมื่อรายการโจทย์มีข้อมูลหมวดหมู่',
   },
   sectionHistory: 'ประวัติการส่ง',
+  filterBtn: 'ตัวกรอง',
+  filterN: (n: number) => `ตัวกรอง (${n})`,
+  filterTip: 'กรองตามหมวดหรือแท็ก',
+  topicsHeading: 'หมวด',
   sectionProblems: 'โจทย์ทั้งหมด',
   notAttemptedYet: 'ยังไม่เคยส่ง',
   scorePillTip: (counted, outOf, penalty, attempts) =>
