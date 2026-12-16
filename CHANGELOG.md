@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 — Unreleased
+## 2.0.0 — 2026-12-16
 
 ### Panel
 - **A ⋯ menu on the account line** holds what used to be a row of icons: the problem's actions (Read problem, copy name, website, attachment), Change problem…, the folder switch, Find the problem for me, rename, Forget the problem, Open tests, then Refresh problem list, the grader website, Settings, How to use, Troubleshooting and Log out. Items that can't be used now say why. Right-click on the problem still opens the problem's part of it.
