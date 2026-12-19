@@ -16,11 +16,11 @@ import { problemSubtitle } from '../mapping/match';
 import { isAtOrInside, pathKey } from '../mapping/paths';
 import { submitQuestion } from '../mapping/suggestionGate';
 import { SERVER_SCORE_CAP, WEB_PATHS } from '../shared/constants';
-import type { ResultView } from '../shared/messages';
+import type { ResultView, SubmitCall } from '../shared/messages';
 import { HOW_LINKED, S } from '../shared/strings';
 import { needsSave, shouldRevealResult } from '../shared/submitOptions';
 import type { Host } from './host';
-import { newestAfter, newResult, ResultStore, submissionPatch } from './results';
+import { gradingStep, newestAfter, newResult, ResultStore, submissionPatch } from './results';
 
 /**
  * Submit + poll: one submission at a time, then only that submission is
@@ -39,8 +39,16 @@ export class SubmitFlow {
 
   constructor(private readonly host: Host) {}
 
+  /** How far the submit is, and the file it is for: the Submit button shows it. */
+  call: (SubmitCall & { key: string }) | null = null;
+
+  private endCall(ok: boolean): void {
+    if (this.call && this.call.endedAt === null) this.call = { ...this.call, endedAt: Date.now(), ok };
+  }
+
   /** Stop polling (log out, dispose). */
   stop(): void {
+    this.call = null;
     this.pollAbort?.abort();
   }
 
@@ -187,9 +195,11 @@ export class SubmitFlow {
       this.busy = true;
       this.gradingFile = key;
       h.fun.activity();
+      this.call = { key, step: 'send', file: fileName, startedAt: Date.now(), endedAt: null, ok: false };
       this.setResult(key, newResult(problem, 'submitting', S.submit.submitting));
       const sub = await client.submit(problem.id, languageId!, doc.getText(), fileName);
       sentId = sub.id;
+      if (this.call) this.call = { ...this.call, step: 'queued' };
       h.connectionOk();
       this.updateResult(key, {
         phase: 'grading',
@@ -201,6 +211,7 @@ export class SubmitFlow {
       // Poll only this submission until final.
       await this.pollAndFinish(key, problem, sub.id, countedBefore);
     } catch (err) {
+      this.endCall(false);
       // Connection problems: say whether anything was submitted; the banner shows the cause.
       const connectionMsg = describeSubmitFailure(err, sentId);
       const msg = connectionMsg ?? h.describe(err);
@@ -230,6 +241,8 @@ export class SubmitFlow {
   private async pollAndFinish(key: string, problem: Problem, submissionId: number, countedBefore: number | null): Promise<void> {
     const h = this.host;
     const final = await this.poll(key, problem, submissionId);
+    if (final) this.endCall(true);
+    else this.call = null; // stopped or timed out: the result says so
     // Stopped or timed out: the cached history has no row for this submission yet, and "Show Last Result" reads it.
     if (!final) return h.data.forgetHistory(problem.id);
     this.pendingPoll = null;
@@ -260,10 +273,12 @@ export class SubmitFlow {
     this.pendingPoll = null;
     this.busy = true;
     this.gradingFile = p.key;
+    this.call = { key: p.key, step: 'working', file: '', startedAt: Date.now(), endedAt: null, ok: false };
     this.updateResult(p.key, { phase: 'grading', message: S.submit.connectionBack });
     try {
       await this.pollAndFinish(p.key, p.problem, p.submissionId, p.countedBefore);
     } catch (err) {
+      this.endCall(false);
       if (classifyConnectionError(err)) {
         this.pendingPoll = p;
         h.reportError(err, null);
@@ -302,6 +317,7 @@ export class SubmitFlow {
             signal: abort.signal,
             onUpdate: (s) => {
               progress.report({ message: s.state !== 'graded' ? S.submit.waitingStatus(s.status.replace(/_/g, ' ')) : s.compileError ? S.submit.compilationError : S.submit.graded });
+              if (this.call && s.state !== 'graded') this.call = { ...this.call, step: gradingStep(s.status) };
               this.updateResult(key, submissionPatch(s, h.url(WEB_PATHS.submission(s.id))));
             },
           });

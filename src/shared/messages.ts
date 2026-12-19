@@ -95,10 +95,22 @@ export interface ResultView {
   compilerMessage: string | null;
   /** A compile error's line in the submitted file ("Go to line"); filled when the panel shows it. */
   errorLine?: number | null;
+  /** "How hard was it?" below Submit (tutoring server only); `value` 1–5, null = not answered yet. */
+  rate?: { value: number | null } | null;
   /** e.g. "Counted score improved: 40 → 70." */
   improvement: string | null;
   /** Human readable status or error text. */
   message: string | null;
+}
+
+/** How far a submit is, shown on the Submit button while it runs and for a moment after. Times in epoch ms. */
+export interface SubmitCall {
+  /** What the grader says it is doing (`gradingStep`); `send` until it has the code. */
+  step: 'send' | 'queued' | 'compiled' | 'tests' | 'working';
+  file: string;
+  startedAt: number;
+  endedAt: number | null;
+  ok: boolean;
 }
 
 /** The first-full-score celebration, played once per `id` (Play Celebration replays it with a new id). */
@@ -266,6 +278,7 @@ export interface ViewState {
   /** Connection banner at the top of the sidebar (null = no problem). */
   connection: { kind: string; title: string; message: string; action: 'retry' | 'login' } | null;
   submit: {
+    call?: SubmitCall | null;
     enabled: boolean;
     busy: boolean;
     /** Why Submit is disabled (shown under the button). */
@@ -321,6 +334,8 @@ export type FromWebview =
   | { type: 'loginSaved' }
   | { type: 'logout' }
   | { type: 'submit' }
+  /** "How hard was it?": 1–5, or 0 to close the question. */
+  | { type: 'rate'; submissionId: number; value: number }
   | { type: 'selectLanguage'; languageId: number }
   | { type: 'mapProblem'; problemId: number }
   | { type: 'unmapProblem' }

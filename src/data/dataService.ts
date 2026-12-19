@@ -282,6 +282,9 @@ export class DataService {
   private liveUnsupported = false;
   /** This server answered the live API for this account: the live connection and the list reloads are for it only. */
   private tutorServer = false;
+  get isTutorServer(): boolean {
+    return this.tutorServer;
+  }
   /** Pushes opened or dismissed here: an answer that was already on its way must not bring one back. */
   private readonly liveDone = new Set<string>();
   /** The push ids whose unknown problem already caused a reload of the list. */

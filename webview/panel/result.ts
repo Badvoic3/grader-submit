@@ -11,6 +11,7 @@ import { resultWord } from '../../src/grader/verdictWords';
 import { el, icon } from '../dom';
 import type { ResultView, ViewState } from '../../src/shared/messages';
 import { celebrateOn, celebrationFor } from './celebrate';
+import { sCurrent } from './current';
 import { activeRawSum, button, exact, hooks, relative, scoreClass, section, send } from './shared';
 import { legend, legendButton, legendOpen, plainComment, verdictStrip } from './verdicts';
 
@@ -34,12 +35,15 @@ export function renderResult(s: ViewState): void {
   b.replaceChildren();
   sResult.details.open = true; // no header to fold it with
   const r = s.result;
-  sResult.details.classList.toggle('empty', !r);
+  sResult.details.classList.toggle('empty', !r || (!!s.submit.call && s.submit.call.endedAt === null && !sCurrent.details.hidden));
   if (!r) return;
 
+  const waiting = r.phase === 'submitting' || r.phase === 'grading';
+  // The Submit button says it, while it is on screen.
+  if (waiting && s.submit.call && !sCurrent.details.hidden) return;
   const at = submittedAt(s, r);
   b.append(el('div', { class: 'small muted result-when', title: at ? exact(at) : undefined }, at ? W.lastSubmitAgo(relative(at)) : W.lastSubmit));
-  if (r.phase === 'submitting' || r.phase === 'grading') {
+  if (waiting) {
     b.append(el('div', { class: 'row status' }, icon('loading', 'codicon-modifier-spin'), ' ', r.message ?? W.grading));
   }
   if (r.phase === 'done' || ((r.phase === 'timeout' || r.phase === 'error') && r.verdicts.length)) {

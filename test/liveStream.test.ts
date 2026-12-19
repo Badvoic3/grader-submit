@@ -1,6 +1,7 @@
 /** The tutoring server's live connection: what it asks for, when it reconnects, and when it must not exist. */
 import { describe, expect, it } from 'vitest';
 import { DataService } from '../src/data/dataService';
+import { gradingStep } from '../src/flows/results';
 import { LiveStream } from '../src/data/liveStream';
 import { GraderClient } from '../src/grader';
 import { AuthError, NetworkError } from '../src/grader/errors';
@@ -62,6 +63,12 @@ async function setup(opts: { live?: unknown; stream?: FakeGrader['stream'] } = {
   matched = 0;
   return { server, data, c, errors, api: (p: string) => server.count('GET', p), matched: () => matched, open: () => server.streams.filter((s) => !s.closed) };
 }
+
+describe('gradingStep', () => {
+  it('says only what the status says', () => {
+    expect(['submitted', 'compilation_success', 'evaluating', 'grading', 'rejudge'].map(gradingStep)).toEqual(['queued', 'compiled', 'tests', 'tests', 'working']);
+  });
+});
 
 describe('eventNames', () => {
   const read = (...chunks: string[]) => {

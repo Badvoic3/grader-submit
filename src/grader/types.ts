@@ -152,6 +152,8 @@ export interface SubmissionDetail extends SubmissionResult {
   maxRuntimeMs: number | null;
   peakMemoryKb: number | null;
   evaluations: EvaluationResult[];
+  /** Tutoring server only: the student's latest "how hard" answer for this problem (1–5), null = none, undefined = it doesn't say. */
+  rated?: number | null;
 }
 
 /**

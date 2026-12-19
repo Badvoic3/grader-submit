@@ -1453,6 +1453,71 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(doc.querySelector<HTMLElement>('.prompt:not(#submit-prompt)')!.hidden).toBe(true);
   });
 
+  it('"How hard was it?": stars light up to the pointer, one click answers, the arrows only look', () => {
+    const { dom, doc, sent, post } = boot();
+    post(loggedIn);
+    expect(doc.querySelector('.rate')).toBeNull(); // a regular grader
+    post({ ...loggedIn, result: { ...loggedIn.result!, rate: { value: null } } });
+    expect(doc.querySelector('#submit-btn')!.nextElementSibling!.className).toBe('rate');
+    const stars = () => [...doc.querySelectorAll<HTMLButtonElement>('.rate-star')];
+    const lit = () => stars().filter((s) => s.classList.contains('lit')).length;
+    expect(stars().map((s) => s.getAttribute('aria-label'))).toEqual(['1 of 5: Very easy', '2 of 5: Easy', '3 of 5: Okay', '4 of 5: Hard', '5 of 5: Very hard']);
+    expect(lit()).toBe(0);
+    stars()[3].dispatchEvent(new dom.window.Event('pointerenter'));
+    expect(lit()).toBe(4);
+    expect(doc.querySelector('.rate-tip.on')!.textContent).toBe('Hard');
+    doc.querySelector('.rate-stars')!.dispatchEvent(new dom.window.Event('pointerleave'));
+    expect(lit()).toBe(0);
+    const before = sent.length;
+    stars()[0].focus();
+    stars()[0].dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(doc.activeElement).toBe(stars()[1]);
+    expect(sent.length).toBe(before);
+    stars()[3].click();
+    expect(sent.at(-1)).toEqual({ type: 'rate', submissionId: 2460977, value: 4 });
+    doc.querySelector<HTMLButtonElement>('.rate .icon-btn')!.click();
+    expect(sent.at(-1)).toEqual({ type: 'rate', submissionId: 2460977, value: 0 });
+    post({ ...loggedIn, result: { ...loggedIn.result!, rate: { value: 4 } } });
+    expect(lit()).toBe(4);
+    expect(stars()[3].getAttribute('aria-checked')).toBe('true');
+    expect(doc.querySelector('.rate-word')!.textContent).toBe('You said: Hard');
+    expect(doc.querySelector('.rate .icon-btn')).toBeNull();
+  });
+
+  it('Submit says how far it is in plain words, then how it ended, then Submit again', async () => {
+    const { doc, post } = boot();
+    const btn = () => doc.querySelector<HTMLButtonElement>('#submit-btn')!;
+    const words = () => btn().querySelector('.submit-words')!.textContent!.trim();
+    const call = { step: 'send' as 'send' | 'queued' | 'tests', file: 'a b.cpp', startedAt: Date.now() - 1200, endedAt: null as number | null, ok: false };
+    const busy = (c: typeof call) => post({ ...loggedIn, result: { ...loggedIn.result!, phase: 'grading', message: 'Waiting' }, submit: { ...loggedIn.submit, enabled: false, busy: true, call: c } });
+    const read = () => new Promise((r) => setTimeout(r, 750));
+    post(loggedIn);
+    expect(btn().querySelector('.swap')).toBeNull(); // nothing moves when the panel opens
+    busy(call);
+    expect(btn().disabled).toBe(true);
+    expect(words()).toBe('Sending a b.cpp…');
+    expect(btn().querySelector('.swap')).not.toBeNull();
+    expect(btn().querySelector('.submit-time')!.textContent).toMatch(/^1\.\d s$/);
+    busy({ ...call, step: 'queued' });
+    expect(words()).toBe('Sending a b.cpp…'); // long enough to read
+    await read();
+    expect(words()).toBe('Got it, waiting in line…');
+    busy({ ...call, step: 'tests' });
+    await read();
+    expect(words()).toBe('Testing your code…');
+    expect(btn().textContent).not.toMatch(/GET|POST|api/);
+    expect(doc.querySelector('#sec-result .status')).toBeNull(); // not said twice
+    const ended = (ok: boolean, ago: number) => post({ ...loggedIn, submit: { ...loggedIn.submit, call: { ...call, ok, endedAt: Date.now() - ago } } });
+    await read();
+    ended(true, 0);
+    expect(words()).toBe('2 of 4 tests passed');
+    expect(btn().disabled).toBe(false);
+    ended(false, 0);
+    expect(words()).toBe("Couldn't send your code");
+    ended(true, 60_000);
+    expect(words()).toBe('Submit to Grader');
+  });
+
   it('a tutor\'s push: one notice above the sections, server text as text, Open and ✕ send its id', () => {
     const { doc, sent, post } = boot();
     post({ ...loggedIn, livePush: { id: 'a1', kind: 'problem', title: '<b>03_Loop_12</b>', message: 'Do this one now', problemName: '03_Loop_12', host: null, link: null } });

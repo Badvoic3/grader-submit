@@ -42,6 +42,8 @@ export const KEYS = {
   funBreakDayPrefix: 'cedtGrader.fun.breakDay',
   /** First full score per problem (`cedtGrader.fun.firstFull:<baseUrl>:<user>`): problem id → when (epoch ms; 0 = already full when first seen). */
   funFirstFullPrefix: 'cedtGrader.fun.firstFull',
+  /** "How hard was it?" per problem (`cedtGrader.ratings:<baseUrl>:<user>`): problem id → 1–5, or 0 = closed without an answer. */
+  ratingsPrefix: 'cedtGrader.ratings',
   /** Statement viewer page / zoom / scroll per problem. */
   statementView: 'cedtGrader.statementView',
   /** Last daily housekeeping run (stale links, cache files). */

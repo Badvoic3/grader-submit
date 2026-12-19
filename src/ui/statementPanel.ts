@@ -42,12 +42,12 @@ export type FromStatement =
 const VIEW_KEY = KEYS.statementView;
 
 /**
- * Read-only "Statement: <problem>" editor tabs (one per problem), rendering
- * the PDF with the bundled pdf.js, or the text description.
+ * The read-only "Statement: <problem>" editor tab (one at a time: opening
+ * another problem's statement switches it), rendering the PDF with the
+ * bundled pdf.js, or the text description.
  *
- * Following the active file (`follow`): the most recently active tab shows
- * the active file's problem (a tab already showing it is revealed instead);
- * a source file without a problem closes that tab.
+ * Following the active file (`follow`): the tab shows the active file's
+ * problem; a source file without a problem closes it.
  */
 export class StatementPanels implements vscode.Disposable {
   private readonly panels = new Map<number, vscode.WebviewPanel>();
@@ -127,6 +127,13 @@ export class StatementPanels implements vscode.Disposable {
       existing.reveal();
       return;
     }
+    // One statement at a time: the open tab switches. A file opened with it (a tutor's push) may not have been matched yet.
+    const open = [...this.panels.values()].at(-1);
+    if (open) {
+      this.retarget.get(open)?.(problemId, name);
+      open.reveal(undefined, this.opts.beside());
+      return;
+    }
     const panel = vscode.window.createWebviewPanel(
       StatementPanels.viewType,
       S.statementTab(name),
@@ -138,7 +145,7 @@ export class StatementPanels implements vscode.Disposable {
 
   /** Restore a statement tab after VS Code restarts (panel serializer). Reads the disk cache: no request. */
   revive(panel: vscode.WebviewPanel, state: { problemId?: number; name?: string } | undefined): void {
-    if (!state?.problemId || this.panels.has(state.problemId)) {
+    if (!state?.problemId || this.panels.size) { // versions before 2.1.0 could leave several
       panel.dispose();
       return;
     }

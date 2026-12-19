@@ -8,6 +8,8 @@ import { matches } from '../filters';
 import type { ScoreView, ViewState } from '../../src/shared/messages';
 import { fillPrompt, promptNearSubmit } from './bars';
 import { problemRow } from './problems';
+import { rateRow } from './rate';
+import { submitButton } from './submitButton';
 import { verdictTile } from './verdicts';
 import { type MenuEntry, button, fmt, hooks, outOf, scoreClass, section, send, state, titleParts, ui, withContextMenu } from './shared';
 
@@ -279,12 +281,8 @@ export function renderCurrent(s: ViewState): void {
 
   const sub = s.submit;
   const lang = s.languages.items.find((l) => l.id === s.languages.selectedId)?.name ?? null;
-  b.append(
-    el('button', { class: 'btn big', type: 'button', id: 'submit-btn', disabled: !sub.enabled, title: sub.reason ?? (lang ? W.submitAs(lang) : undefined), onclick: () => send({ type: 'submit' }), 'aria-describedby': sub.reason ? 'submit-reason' : undefined },
-      sub.busy ? icon('loading', 'codicon-modifier-spin') : icon('cloud-upload'),
-      ` ${sub.busy ? W.grading : sub.label}`,
-    ),
-  );
+  b.append(submitButton(sub, s.result, sub.reason ?? (lang ? W.submitAs(lang) : undefined)));
+  if (s.result?.rate && s.result.submissionId) b.append(rateRow(s.result.submissionId, s.result.rate.value));
   if (s.gradingElsewhere) b.append(el('p', { class: 'hint' }, icon('loading', 'codicon-modifier-spin'), ' ', W.gradingOtherFile(s.gradingElsewhere)));
   // One message: the mismatch notice already explains a disabled Submit.
   if (sub.reason && !mm) b.append(el('p', { class: 'hint', id: 'submit-reason' }, icon('info'), ' ', sub.reason));

@@ -431,6 +431,13 @@ export class GraderClient implements GraderProvider {
     return typeof r?.filename === 'string' && typeof r.source === 'string' ? { filename: r.filename, source: r.source } : null;
   }
 
+  /** `POST /api/v1/tutor/rate`. */
+  async rate(submissionId: number, value: number): Promise<void> {
+    assertId(submissionId);
+    if (!Number.isInteger(value) || value < 1 || value > 5) throw new GraderError(G.refused('bad rating'));
+    await this.authed(() => this.api.post<unknown>('/api/v1/tutor/rate', { submission_id: submissionId, value }));
+  }
+
   /** `POST /api/v1/tutor/live/<id>/seen` (idempotent on the server). */
   async tutorSeen(id: string): Promise<void> {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new GraderError(G.refused('bad id'));
@@ -508,6 +515,7 @@ function toDetail(s: ApiSubmission): SubmissionDetail {
   const compileError = s.status === 'compilation_error' || /compil(?:ation|e) error/i.test(s.grader_comment ?? '');
   return {
     source: s.source ?? null,
+    ...(s.rated === null || (Number.isInteger(s.rated) && s.rated! >= 1 && s.rated! <= 5) ? { rated: s.rated } : {}),
     sourceFilename: s.source_filename ?? null,
     maxRuntimeMs: s.max_runtime ?? null,
     peakMemoryKb: s.peak_memory ?? null,

@@ -83,25 +83,36 @@ describe('statement tab follows the active file', () => {
     expect(gets).toEqual([2, 2]); // the tab now belongs to problem 2
   });
 
-  it('a tab already showing the problem is revealed (without focus); the other one stays', async () => {
-    const { panels, revive } = setup();
+  it('opening another problem switches the one tab, before or after its file is matched', async () => {
+    const { panels, revive, gets, flush } = setup();
     const a = revive(1);
-    const b = revive(2);
-    b.visible = false;
-    a.activate(); // the user looked at A last: A follows
+    await panels.open(2, 'P2'); // would throw if it made a second tab: the fake vscode has no createWebviewPanel
+    await flush();
+    expect(a.title).toContain('P2');
+    expect(a.reveal).toHaveBeenCalledWith(undefined, true);
     panels.follow({ problemId: 2, name: 'P2' });
-    expect(b.reveal).toHaveBeenCalledWith(undefined, true);
-    expect(a.posted).toEqual([]); // A keeps its problem
+    await flush();
+    expect(gets).toEqual([2]);
   });
 
-  it('a source file with no problem closes the following tab', () => {
+  it('several tabs left by an older version: one is kept', () => {
+    const { revive } = setup();
+    expect([revive(1), revive(2)].map((p) => p.gone)).toEqual([false, true]);
+  });
+
+  it('a hidden tab already showing the problem is revealed without focus', () => {
     const { panels, revive } = setup();
     const a = revive(1);
-    const b = revive(2);
-    b.activate();
+    a.visible = false;
+    panels.follow({ problemId: 1, name: 'P1' });
+    expect(a.reveal).toHaveBeenCalledWith(undefined, true);
+  });
+
+  it('a source file with no problem closes the tab', () => {
+    const { panels, revive } = setup();
+    const a = revive(1);
     panels.follow(null);
-    expect(b.gone).toBe(true);
-    expect(a.gone).toBe(false);
+    expect(a.gone).toBe(true);
   });
 
   it('view state is stored for the problem the webview names (a late save after a switch)', async () => {

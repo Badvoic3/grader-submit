@@ -880,3 +880,51 @@ body.vscode-high-contrast .history-line > .icon-btn { opacity: 1; }
 .live-msg .link { text-align: left; }
 .live-msg .link .codicon { font-size: 13px; margin-left: 3px; }
 body.vscode-high-contrast .live { border-color: var(--vscode-contrastBorder, currentColor); background: transparent; }
+
+/* ---- "How hard was it?": stars that rise to the pointer (tutoring server only) */
+.rate { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.rate > .icon-btn { margin-left: auto; }
+.rate-word { min-width: 0; }
+.rate-stars { position: relative; display: flex; flex: none; }
+.rate-star { width: 23px; height: 28px; padding: 3px 1px; border: 0; background: none; color: color-mix(in srgb, var(--vscode-foreground) 30%, var(--panel-bg)); cursor: pointer; border-radius: 4px; }
+.rate-star svg { display: block; width: 21px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; transform: translateY(calc(var(--lift, 0) * -5px)); transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), color 120ms; pointer-events: none; }
+.rate-star.lit { color: var(--vscode-charts-yellow, #ffb627); }
+.rate-star.at svg { transform: translateY(-5px) scale(1.15); }
+.rate-star:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.rate-star.pop svg { animation: rate-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes rate-pop { 40% { transform: scale(1.35); } }
+.rate-tip { position: absolute; left: calc(var(--at, 0) * 23px); bottom: calc(100% + 5px); transform: translate(-50%, 4px); padding: 1px 7px; border-radius: 5px; white-space: nowrap; font-size: 0.92em; pointer-events: none; opacity: 0; color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); background: var(--vscode-editorHoverWidget-background, var(--panel-bg)); border: 1px solid var(--vscode-editorHoverWidget-border, transparent); transition: left 260ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 120ms, transform 160ms; z-index: 2; }
+.rate-tip.on { opacity: 1; transform: translate(-50%, 0); }
+body.vscode-high-contrast .rate-star:not(.lit) svg { fill: none; stroke-width: 1.5; }
+
+/* ---- Submit: one button that changes colour and words while the code is sent and judged */
+.btn.big.submit { --face: var(--vscode-button-background); position: relative; overflow: hidden; }
+.btn.submit.sending, .btn.submit.judging { --face: color-mix(in srgb, var(--vscode-button-background) 22%, var(--panel-bg)); }
+.btn.submit.done { --face: color-mix(in srgb, var(--vscode-charts-green) 24%, var(--panel-bg)); }
+.btn.submit.failed { --face: color-mix(in srgb, var(--vscode-charts-red) 24%, var(--panel-bg)); }
+.btn.submit:not(.idle) { color: var(--vscode-foreground); background: var(--face); opacity: 1; }
+.btn.submit:not(.idle):hover:not(:disabled) { background: var(--face); }
+/* The old colour fades out over the new one; only the words move. */
+.submit-was { position: absolute; inset: 0; background: var(--was); opacity: 0; animation: submit-was 320ms var(--ease-out); animation-delay: var(--since); }
+.submit-fill { position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: color-mix(in srgb, var(--vscode-button-background) 38%, transparent); animation: submit-wipe 9s cubic-bezier(0.1, 0.6, 0.3, 1) both; }
+.submit-words { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; min-width: 0; }
+.submit-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.btn.submit:not(.idle) .submit-words { font-size: 0.9em; max-width: calc(100% - 84px); }
+.submit-words.swap { animation: submit-words 260ms var(--ease-out); animation-delay: var(--since); }
+.submit-time { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-weight: 400; font-size: 0.8em; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.submit.done .codicon { color: var(--vscode-charts-green); }
+.submit.failed .codicon { color: var(--vscode-charts-red); }
+@media (max-width: 310px) { .submit-time { display: none; } .btn.submit:not(.idle) .submit-words { max-width: 100%; } } /* no room beside the words */
+@keyframes submit-was { from { opacity: 1; } to { opacity: 0; } }
+@keyframes submit-words { from { opacity: 0; transform: translateY(6px); } }
+@keyframes submit-wipe { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
+body.vscode-high-contrast .btn.submit:not(.idle) { border: 1px solid var(--vscode-contrastBorder, currentColor); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rate-star svg, .rate-tip { transition: none; transform: none; } .rate-star.at svg { transform: none; } .rate-star.pop svg { animation: none; } .rate-tip { transform: translate(-50%, 0); }
+  .submit-was, .submit-words.swap { animation: none; } .submit-fill { animation: none; transform: scaleX(0.5); }
+}
+body.vscode-reduce-motion .rate-star svg { transition: none; transform: none; }
+body.vscode-reduce-motion .rate-tip { transition: none; }
+body.vscode-reduce-motion .rate-star.pop svg, body.vscode-reduce-motion .submit-was, body.vscode-reduce-motion .submit-words.swap { animation: none; }
+body.vscode-reduce-motion .submit-fill { animation: none; transform: scaleX(0.5); }

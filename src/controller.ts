@@ -995,7 +995,7 @@ export class GraderController implements vscode.Disposable {
         mismatch,
       },
       connection: this.connection,
-      submit: { enabled, busy, reason, label: S.submitLabel },
+      submit: { enabled, busy, reason, label: S.submitLabel, call: this.submitCallView(target?.fsPath) },
       result: this.resultView(results.get(target?.fsPath)),
       celebrate: this.celebration,
       trophies: this.trophies(),
@@ -1705,7 +1705,50 @@ export class GraderController implements vscode.Disposable {
   /** The Result card, with the compile error's line when the grader's message names one. */
   private resultView(r: ResultView | undefined): ResultView | null {
     if (!r) return null;
-    return r.compileError ? { ...r, errorLine: this.client.submittedErrorLine(r.compilerMessage) } : r;
+    return r.compileError ? { ...r, errorLine: this.client.submittedErrorLine(r.compilerMessage) } : { ...r, rate: this.rateView(r) };
+  }
+
+  private submitCallView(file: string | undefined): ViewState['submit']['call'] {
+    const c = this.submitFlow.call;
+    if (!c || c.key !== file) return null;
+    const { key: _key, ...call } = c;
+    return call;
+  }
+
+  // ---------------------------------------------------------------- "How hard was it?"
+
+  private ratingsKey(): string {
+    return `${KEYS.ratingsPrefix}:${this.cfg.baseUrl}:${this.cfg.username}`;
+  }
+
+  /** Asked under a judged result on a tutoring server, until it is closed for that problem. The answer stays shown and can be changed. */
+  private rateView(r: ResultView): { value: number | null } | null {
+    if (!this.data.isTutorServer || r.phase !== 'done' || !r.submissionId) return null;
+    const mine = this.ctx.globalState.get<Record<string, number>>(this.ratingsKey(), {})[r.problemId];
+    if (mine === 0) return null;
+    return { value: mine ?? this.data.detail(r.submissionId)?.rated ?? null };
+  }
+
+  async rate(submissionId: number, value: number): Promise<void> {
+    const r = this.submitFlow.results.get(this.folder.targetUri()?.fsPath);
+    if (!r || r.submissionId !== submissionId || value < 0 || value > 5 || !this.rateView(r)) return;
+    const key = this.ratingsKey();
+    const save = (v: number | undefined) => {
+      const { [r.problemId]: _old, ...rest } = this.ctx.globalState.get<Record<string, number>>(key, {});
+      return this.ctx.globalState.update(key, v === undefined ? rest : { ...rest, [r.problemId]: v });
+    };
+    const before = this.ctx.globalState.get<Record<string, number>>(key, {})[r.problemId];
+    if (before === value) return;
+    await save(value);
+    this.emit();
+    if (value === 0) return;
+    try {
+      await this.client.rate(submissionId, value);
+    } catch (err) {
+      await save(before); // not sent: the stars go back, and a click tries again
+      void this.askInline(S.live.rateFailed, [{ id: 'ok', label: S.common.ok }], { tone: 'warn', detail: this.describe(err) });
+      this.emit();
+    }
   }
 
   /** Open a file in the code's group with the cursor at the start of `line` (1-based). The user asked, so it takes focus. */

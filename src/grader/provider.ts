@@ -108,6 +108,8 @@ export interface GraderProvider {
   tutorEvents(onEvent: (name: string) => void, signal: AbortSignal): Promise<'ended' | 'unsupported'>;
   /** The starting file a tutor gave for a problem; null when there is none (or the server has no such thing). */
   starter(problemId: number): Promise<{ filename: string; source: string } | null>;
+  /** "How hard was it?" for a submission, 1–5 (tutoring server only; never retried by the caller). */
+  rate(submissionId: number, value: number): Promise<void>;
   /** Mark a push seen (once; never retried by the caller). */
   tutorSeen(id: string): Promise<void>;
 }

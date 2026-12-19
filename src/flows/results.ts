@@ -1,6 +1,6 @@
 import type { Problem, SubmissionResult } from '../grader';
 import { remapPath } from '../mapping/paths';
-import type { ResultView } from '../shared/messages';
+import type { ResultView, SubmitCall } from '../shared/messages';
 import { S } from '../shared/strings';
 
 /**
@@ -27,6 +27,13 @@ export function newResult(problem: Pick<Problem, 'id' | 'name'>, phase: ResultVi
 }
 
 /** What one poll update (or a fetched detail) changes in the result. */
+/** A waiting submission's step, from the status the grader gives; one we don't know is only "working". */
+export function gradingStep(status: string): Exclude<SubmitCall['step'], 'send'> {
+  if (status === 'submitted') return 'queued';
+  if (status === 'compilation_success') return 'compiled';
+  return status === 'evaluating' || status === 'grading' ? 'tests' : 'working';
+}
+
 export function submissionPatch(s: SubmissionResult, submissionUrl: string): Partial<ResultView> {
   const graded = s.state === 'graded';
   return {

@@ -74,6 +74,8 @@ export interface ApiSubmission extends ApiSubmissionBrief {
   user_id: number;
   source?: string | null;
   source_filename: string | null;
+  /** Tutoring server only. */
+  rated?: number | null;
   compiler_message: string | null;
   max_runtime: number | null;
   peak_memory: number | null;
