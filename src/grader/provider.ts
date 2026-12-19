@@ -106,6 +106,8 @@ export interface GraderProvider {
    * `problems`; they carry no content). Resolves when the server ends it or doesn't have it; rejects on errors.
    */
   tutorEvents(onEvent: (name: string) => void, signal: AbortSignal): Promise<'ended' | 'unsupported'>;
+  /** The starting file a tutor gave for a problem; null when there is none (or the server has no such thing). */
+  starter(problemId: number): Promise<{ filename: string; source: string } | null>;
   /** Mark a push seen (once; never retried by the caller). */
   tutorSeen(id: string): Promise<void>;
 }

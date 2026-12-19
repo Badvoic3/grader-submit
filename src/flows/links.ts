@@ -221,7 +221,7 @@ export class Links {
     h.emit();
   }
 
-  private async pickAndOpen(found: FoundFile[], name: string, problemId?: number): Promise<void> {
+  private async pickAndOpen(found: FoundFile[], name: string, problemId?: number): Promise<vscode.Uri | undefined> {
     const target =
       found.length === 1
         ? found[0].uri
@@ -237,6 +237,7 @@ export class Links {
       this.tempLink = how && how !== 'chosen' ? { key: pathKey(target.fsPath), problemId } : null;
     }
     if (target) await vscode.commands.executeCommand('vscode.open', target);
+    return target;
   }
 
   /** Problems with a file (saved links + remembered auto-matches), for the row menus. */
@@ -536,8 +537,11 @@ export class Links {
     void vscode.window.setStatusBarMessage(S.files.copied(name), TIMING.statusMessageMs);
   }
 
-  /** Create `<clean name>.<ext>` next to the active file (or in the workspace root), open it and map it. */
-  async newFileForProblem(problemId: number, opts: { neverOverwrite?: boolean } = {}): Promise<void> {
+  /**
+   * Create `<clean name>.<ext>` next to the active file (or in the workspace root), open it and map it. `starter`: what
+   * a new file holds; its own extension picks the language. Returns a file that was there already, opened instead.
+   */
+  async newFileForProblem(problemId: number, opts: { neverOverwrite?: boolean; starter?: { filename: string; source: string } | null } = {}): Promise<vscode.Uri | undefined> {
     const h = this.host;
     const p = h.problemById(problemId);
     if (!p) return;
@@ -556,8 +560,11 @@ export class Links {
       lastUsedLanguageId: h.ctx.globalState.get<number>(KEYS.lastNewFileLanguage) ?? null,
       defaultLanguageName: h.cfg.defaultLanguage,
     });
-    const language =
-      choice.kind === 'auto'
+    const starterExt = opts.starter ? /\.([A-Za-z0-9]+)$/.exec(opts.starter.filename)?.[1]?.toLowerCase() : undefined;
+    const starterLanguage = starterExt ? permitted.find((l) => l.ext?.toLowerCase() === starterExt) : undefined;
+    const language = starterLanguage
+      ? starterLanguage
+      : choice.kind === 'auto'
         ? choice.language
         : (await vscode.window.showQuickPick(choice.options.map((l) => ({ label: l.name, description: l.ext ? `.${l.ext}` : undefined, l })), { placeHolder: S.files.newFileLanguage(p.name) }))?.l;
     if (!language) return;
@@ -569,22 +576,59 @@ export class Links {
       const overwrite = S.files.overwrite;
       const pick = await vscode.window.showWarningMessage(S.files.alreadyExists(vscode.workspace.asRelativePath(target)), { modal: true }, open, overwrite);
       return pick === overwrite ? 'overwrite' : pick === open ? 'open' : 'cancel';
-    });
+    }, starterLanguage ? opts.starter!.source : '');
     if (created === 'cancel') return;
     await h.mapping.set(target, { problemId: p.id, name: p.name, baseUrl: h.cfg.baseUrl });
     await vscode.window.showTextDocument(target);
+    return created === 'open' ? target : undefined;
   }
 
   /**
    * A tutor's push of a problem, after the student pressed Open: the file they already have for it, else a new one
-   * (only if `mayCreate` says so; never over an existing file).
+   * (only if `mayCreate` says so; never over an existing file). `skeleton`: the tutor gave a starting file for it.
    */
-  async openForPush(problemId: number, mayCreate: () => Promise<boolean>): Promise<void> {
+  async openForPush(problemId: number, mayCreate: () => Promise<boolean>, skeleton = false): Promise<void> {
     const p = this.host.problemById(problemId);
     const { found, gone } = await this.existingFilesFor(problemId);
     await this.offerRemoveStale(gone);
-    if (found.length) await this.pickAndOpen(found, p?.name ?? `#${problemId}`, problemId);
-    else if (await mayCreate()) await this.newFileForProblem(problemId, { neverOverwrite: true });
+    let had: vscode.Uri | undefined;
+    let starter: { filename: string; source: string } | null = null;
+    if (found.length) {
+      had = await this.pickAndOpen(found, p?.name ?? `#${problemId}`, problemId);
+      if (had && skeleton) starter = await this.starterFor(problemId);
+    } else if (await mayCreate()) {
+      if (skeleton) starter = await this.starterFor(problemId);
+      had = await this.newFileForProblem(problemId, { neverOverwrite: true, starter });
+    }
+    if (had && starter) await this.offerStarter(had, starter.source);
+  }
+
+  /** The tutor's starting file. A failure asks to try again: the push is already marked seen, so it won't come back. */
+  private async starterFor(problemId: number): Promise<{ filename: string; source: string } | null> {
+    for (;;) {
+      try {
+        return await this.host.client.starter(problemId);
+      } catch (err) {
+        const pick = await this.host.askInline(S.live.starterFailed, [{ id: 'retry', label: S.live.tryAgain, primary: true }, { id: 'skip', label: S.live.continueWithout }], { detail: this.host.describe(err), tone: 'warn' });
+        if (pick !== 'retry') return null;
+      }
+    }
+  }
+
+  /** The student has a file already. Empty: it gets the starting file. With code in it: only if they say so, and Undo brings theirs back. */
+  private async offerStarter(uri: vscode.Uri, source: string): Promise<void> {
+    const doc = await vscode.workspace.openTextDocument(uri);
+    const same = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim();
+    if (same(doc.getText(), source)) return;
+    const put = async () => {
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), source);
+      await vscode.workspace.applyEdit(edit);
+    };
+    if (!doc.getText().trim()) return put();
+    // Not waited for: the statement opens meanwhile.
+    void this.host.askInline(S.live.starterQ(uri.path.split('/').pop() ?? ''), [{ id: 'keep', label: S.live.keepMine, primary: true }, { id: 'use', label: S.live.useStarter }], { detail: S.live.starterDetail })
+      .then((pick) => (pick === 'use' ? put() : undefined));
   }
 
   /** Open the file(s) for a problem (same list as the duplicate notice). */

@@ -18,14 +18,18 @@ export function renderLive(s: ViewState): void {
   liveBar.replaceChildren();
   if (!p) return;
   const title = p.title || p.problemName || '';
-  const openTip = p.kind === 'problem' ? W.liveOpenProblemTip(p.problemName ?? title) : W.liveOpenLinkTip;
+  const pageTip = (host: string | null) => (host ? W.liveOpenOtherTip(host) : W.liveOpenLinkTip);
+  const openTip = p.kind === 'problem' ? W.liveOpenProblemTip(p.problemName ?? title) : pageTip(p.host);
+  const link = p.link;
   appendChildren(liveBar, [
     el('div', { class: 'live-row' },
       icon('mortar-board'),
       el('span', { class: 'live-text' }, el('span', { class: 'live-from' }, W.liveFrom), title ? el('span', { class: 'live-title' }, title) : null),
-      button(W.liveOpen, () => send({ type: 'liveOpen', id: p.id }), { kind: 'primary', title: openTip }),
+      p.kind === 'note' ? null : button(W.liveOpen, () => send({ type: 'liveOpen', id: p.id }), { kind: 'primary', title: openTip }),
       iconButton('close', W.liveDismiss, () => send({ type: 'liveDismiss', id: p.id }))),
     p.message ? el('div', { class: 'live-msg' }, p.message) : null,
+    link ? el('div', { class: 'live-msg' },
+      el('button', { class: 'link', type: 'button', title: pageTip(link.host), onclick: () => send({ type: 'liveLink', id: p.id }) }, link.title || W.liveLink, icon('link-external'))) : null,
   ]);
 }
 

@@ -12,16 +12,16 @@ async function exists(path: string): Promise<boolean> {
 }
 
 /**
- * Create an empty file at `path`. If it exists, `ask` decides; nothing is
+ * Create a file at `path` (empty unless `content` says otherwise). If it exists, `ask` decides; nothing is
  * ever overwritten without an explicit 'overwrite'.
  */
-export async function createFileNoOverwrite(path: string, ask: () => Promise<CreateChoice>): Promise<'created' | CreateChoice> {
+export async function createFileNoOverwrite(path: string, ask: () => Promise<CreateChoice>, content = ''): Promise<'created' | CreateChoice> {
   if (await exists(path)) {
     const choice = await ask();
-    if (choice === 'overwrite') await writeFile(path, '');
+    if (choice === 'overwrite') await writeFile(path, content);
     return choice;
   }
-  await writeFile(path, '', { flag: 'wx' }); // fails instead of overwriting if it appeared meanwhile
+  await writeFile(path, content, { flag: 'wx' }); // fails instead of overwriting if it appeared meanwhile
   return 'created';
 }
 

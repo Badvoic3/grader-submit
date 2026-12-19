@@ -1455,7 +1455,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
 
   it('a tutor\'s push: one notice above the sections, server text as text, Open and ✕ send its id', () => {
     const { doc, sent, post } = boot();
-    post({ ...loggedIn, livePush: { id: 'a1', kind: 'problem', title: '<b>03_Loop_12</b>', message: 'Do this one now', problemName: '03_Loop_12' } });
+    post({ ...loggedIn, livePush: { id: 'a1', kind: 'problem', title: '<b>03_Loop_12</b>', message: 'Do this one now', problemName: '03_Loop_12', host: null, link: null } });
     const bar = doc.querySelector<HTMLElement>('#app > .live')!;
     expect(bar.hidden).toBe(false);
     expect(bar.nextElementSibling?.classList.contains('prompt') || bar.nextElementSibling?.tagName === 'DETAILS').toBe(true);
@@ -1468,6 +1468,18 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     expect(close.dataset.tip).toBe('Dismiss');
     close.click();
     expect(sent.at(-1)).toEqual({ type: 'liveDismiss', id: 'a1' });
+    // A second link: its own button, the other site named in its tooltip; the notice stays.
+    post({ ...loggedIn, livePush: { id: 'a2', kind: 'problem', title: 'x', message: '', problemName: 'x', host: null, link: { title: '<i>Video</i>', host: 'example.com' } } });
+    const link = bar.querySelector<HTMLButtonElement>('button.link')!;
+    expect(link.textContent).toBe('<i>Video</i>');
+    expect(link.dataset.tip).toBe('Open example.com in your browser');
+    link.click();
+    expect(sent.at(-1)).toEqual({ type: 'liveLink', id: 'a2' });
+    // A page elsewhere: Open says where it leads. A note has nothing to open.
+    post({ ...loggedIn, livePush: { id: 'a3', kind: 'link', title: 'Video', message: '', problemName: null, host: 'example.com', link: null } });
+    expect([...bar.querySelectorAll('button')].find((b) => b.textContent === 'Open')!.dataset.tip).toBe('Open example.com in your browser');
+    post({ ...loggedIn, livePush: { id: 'a4', kind: 'note', title: 'Take five', message: '', problemName: null, host: null, link: null } });
+    expect([...bar.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Dismiss']);
     post({ ...loggedIn, livePush: null });
     expect(bar.hidden).toBe(true);
     // jsdom applies no CSS: the stylesheet must hide every top bar when [hidden] (their display: flex would win).

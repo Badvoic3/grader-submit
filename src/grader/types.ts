@@ -156,20 +156,45 @@ export interface SubmissionDetail extends SubmissionResult {
 
 /**
  * A tutor's live push (`GET /api/v1/tutor/live`, an extension of the API that only the tutoring server has):
- * "do this problem now", or a page on the same site. Checked and trimmed by `parseTutorPush`.
+ * "do this problem now", a page, or only a message. Checked and trimmed by `parseTutorPush`.
  */
 export interface TutorPush {
   id: string;
-  kind: 'problem' | 'link';
+  kind: 'problem' | 'link' | 'note';
   /** kind problem. */
   problemId: number | null;
   title: string;
   message: string;
-  /** kind link: an address on the grader's own origin. */
+  /** kind link: an address `webAddress` accepts. */
   url: string | null;
+  /** kind problem: what a new file holds. `skeleton`: the source `GraderProvider.starter` returns; else nothing. */
+  starter: 'blank' | 'skeleton' | null;
+  /** A second page offered with the push (today's page, a video). */
+  link: { url: string; title: string } | null;
 }
 
-/** The server's push as the extension may use it, or null (missing, malformed, expired, or a link off the grader's origin). */
+/**
+ * An address a tutor may send: on the grader's own origin, or https anywhere (the user's decision, 2026-12-17).
+ * Null for everything else (http elsewhere, `javascript:`, `vscode:`, `file:`, an address with a name or password in it).
+ */
+export function webAddress(raw: unknown, baseUrl: string): string | null {
+  if (typeof raw !== 'string' || !raw || raw.length > 2000) return null;
+  try {
+    const u = new URL(raw, baseUrl);
+    if (u.username || u.password) return null;
+    return u.origin === new URL(baseUrl).origin || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The host to name before opening an address, or null on the grader's own site. */
+export function otherHost(url: string, baseUrl: string): string | null {
+  const u = new URL(url);
+  return u.origin === new URL(baseUrl).origin ? null : u.host;
+}
+
+/** The server's push as the extension may use it, or null (missing, malformed, expired, or an address that may not be opened). */
 export function parseTutorPush(raw: unknown, baseUrl: string, now = Date.now()): TutorPush | null {
   if (!raw || typeof raw !== 'object') return null;
   const p = raw as Record<string, unknown>;
@@ -177,22 +202,22 @@ export function parseTutorPush(raw: unknown, baseUrl: string, now = Date.now()):
   if (p.kind !== 'problem' && p.kind !== 'link') return null;
   if (typeof p.expires_at === 'string' && Date.parse(p.expires_at) <= now) return null;
   const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const l = p.link as { url?: unknown; title?: unknown } | null | undefined;
+  const linkUrl = l && typeof l === 'object' ? webAddress(l.url, baseUrl) : null;
+  const link = linkUrl ? { url: linkUrl, title: text(l!.title, 80) } : null;
   let problemId: number | null = null;
   let url: string | null = null;
   if (p.kind === 'problem') {
     if (!Number.isSafeInteger(p.problem_id) || (p.problem_id as number) <= 0) return null;
     problemId = p.problem_id as number;
   } else {
-    if (typeof p.url !== 'string' || !p.url) return null;
-    try {
-      const u = new URL(p.url, baseUrl);
-      if (u.origin !== new URL(baseUrl).origin) return null;
-      url = u.href;
-    } catch {
-      return null;
-    }
+    // A message with nothing to open: it comes as a link to the home page, for the versions before 2.1.0.
+    if (p.note === true) return { id: p.id, kind: 'note', problemId: null, title: text(p.title, 300), message: text(p.message, 300), url: null, starter: null, link };
+    url = webAddress(p.url, baseUrl);
+    if (!url) return null;
   }
-  return { id: p.id, kind: p.kind, problemId, title: text(p.title, 120), message: text(p.message, 300), url };
+  const starter = p.kind === 'problem' && (p.starter === 'blank' || p.starter === 'skeleton') ? p.starter : null;
+  return { id: p.id, kind: p.kind, problemId, title: text(p.title, 120), message: text(p.message, 300), url, starter, link };
 }
 
 export interface SubmissionBrief {

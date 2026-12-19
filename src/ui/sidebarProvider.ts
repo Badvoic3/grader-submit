@@ -203,6 +203,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
       case 'liveOpen':
         if (typeof m.id === 'string') await c.liveOpen(m.id);
         return;
+      case 'liveLink':
+        if (typeof m.id === 'string') await c.liveLink(m.id);
+        break;
       case 'liveDismiss':
         if (typeof m.id === 'string') c.liveDismiss(m.id);
         return;

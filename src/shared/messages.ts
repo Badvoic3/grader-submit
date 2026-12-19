@@ -236,8 +236,11 @@ export interface ViewState {
   attachment: { busy: number | null };
   /** A bug was caught: the exact text a GitHub issue would be prefilled with. Nothing is sent until the user asks. */
   crash: { id: number; report: string } | null;
-  /** A tutor's live push (tutoring server only): one slim notice at the top. Server text, shown with textContent. */
-  livePush?: { id: string; kind: 'problem' | 'link'; title: string; message: string; problemName: string | null } | null;
+  /**
+   * A tutor's live push (tutoring server only): one slim notice at the top. Server text, shown with textContent.
+   * `host`: where Open (or the second link) leads when that isn't the grader's own site.
+   */
+  livePush?: { id: string; kind: 'problem' | 'link' | 'note'; title: string; message: string; problemName: string | null; host: string | null; link: { title: string; host: string | null } | null } | null;
   /** The file was explicitly unlinked: "Not linked to a problem" (auto-detection off). */
   notLinked: boolean;
   /** Inline question with plain buttons (instead of a modal dialog). */
@@ -358,6 +361,7 @@ export type FromWebview =
   | { type: 'openSettings' }
   | { type: 'openUserGuide' }
   | { type: 'liveOpen'; id: string }
+  | { type: 'liveLink'; id: string }
   | { type: 'liveDismiss'; id: string }
   | { type: 'openTroubleshooting' };
 

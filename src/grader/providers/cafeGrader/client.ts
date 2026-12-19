@@ -424,6 +424,13 @@ export class GraderClient implements GraderProvider {
     return this.authed(() => this.api.events('/api/v1/tutor/live/events', onEvent, signal));
   }
 
+  /** `GET /api/v1/problems/<id>/starter`: the skeleton a push with `starter: "skeleton"` refers to. */
+  async starter(problemId: number): Promise<{ filename: string; source: string } | null> {
+    assertId(problemId);
+    const r = await this.authed(() => this.api.get<{ filename?: unknown; source?: unknown } | null>(`/api/v1/problems/${problemId}/starter`, undefined, { notFoundNull: true }));
+    return typeof r?.filename === 'string' && typeof r.source === 'string' ? { filename: r.filename, source: r.source } : null;
+  }
+
   /** `POST /api/v1/tutor/live/<id>/seen` (idempotent on the server). */
   async tutorSeen(id: string): Promise<void> {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new GraderError(G.refused('bad id'));

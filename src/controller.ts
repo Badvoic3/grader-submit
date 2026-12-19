@@ -39,6 +39,7 @@ import { CaseStore } from './runner/store';
 import { pdfjsLoader } from './data/pdfSamples';
 import { BINARY_EXTS } from './mapping/findByName';
 import { EXTENSION_LANGUAGE } from './grader/languages';
+import { otherHost, webAddress } from './grader/types';
 import { remapPath } from './mapping/mappingOps';
 import { importOldLinks } from './migration/importLinks';
 import { migrateOldFiles, type OldFilesDeps } from './migration/oldFiles';
@@ -770,11 +771,7 @@ export class GraderController implements vscode.Disposable {
     const p = this.data.livePush();
     if (!p || p.id !== id) return;
     void this.data.markLiveSeen(id);
-    if (p.kind === 'link') {
-      // Checked when it arrived; again here, as the address is the one thing that leaves the extension.
-      if (p.url && new URL(p.url).origin === new URL(this.cfg.baseUrl).origin) await vscode.env.openExternal(vscode.Uri.parse(p.url, true));
-      return;
-    }
+    if (p.kind !== 'problem') return this.openTutorPage(p.url);
     const pid = p.problemId!;
     // The push released the problem: a list loaded before it doesn't have it yet (one refresh, on the student's click).
     if (!this.problemById(pid)) await this.refreshProblems(true);
@@ -782,8 +779,32 @@ export class GraderController implements vscode.Disposable {
       void this.askInline(S.live.problemMissing, [{ id: 'ok', label: S.common.ok }], { tone: 'warn' });
       return;
     }
-    await this.links.openForPush(pid, () => this.allowPushFiles());
+    await this.links.openForPush(pid, () => this.allowPushFiles(), p.starter === 'skeleton');
     await this.openStatement(pid);
+  }
+
+  /** The push's second link. The notice stays: the problem or page itself is still to be opened. */
+  async liveLink(id: string): Promise<void> {
+    const p = this.data.livePush();
+    if (p?.id === id && p.link) await this.openTutorPage(p.link.url);
+  }
+
+  /** Checked when it arrived; again here, as the address is the one thing that leaves the extension. VS Code asks before opening a site the user doesn't trust yet. */
+  private async openTutorPage(address: string | null): Promise<void> {
+    const url = webAddress(address, this.cfg.baseUrl);
+    if (url) await vscode.env.openExternal(vscode.Uri.parse(url, true));
+  }
+
+  private livePushView(): ViewState['livePush'] {
+    const p = this.data.livePush();
+    if (!p) return null;
+    const host = (url: string) => otherHost(url, this.cfg.baseUrl);
+    return {
+      id: p.id, kind: p.kind, title: p.title, message: p.message,
+      problemName: p.problemId !== null ? (this.problemById(p.problemId)?.name ?? null) : null,
+      host: p.url ? host(p.url) : null,
+      link: p.link ? { title: p.link.title, host: host(p.link.url) } : null,
+    };
   }
 
   liveDismiss(id: string): void {
@@ -955,7 +976,7 @@ export class GraderController implements vscode.Disposable {
       notLinked: !problem && !!file && (this.notLinked || (!!this.data.problemList()?.problems.length && !this.matchInfo.ambiguous)),
       prompt: this.prompts.current,
       crash: this.crash.view,
-      livePush: ((p) => (p ? { id: p.id, kind: p.kind, title: p.title, message: p.message, problemName: p.problemId !== null ? (this.problemById(p.problemId)?.name ?? null) : null } : null))(loggedIn ? this.data.livePush() : null),
+      livePush: loggedIn ? this.livePushView() : null,
       ...this.links.noticeView(problem, file),
       folder: this.folder.view(),
       runTests: file ? { ...this.runner.panelView(), preparing: this.testMyCodeFlow.preparing, testsOpen: this.testPanel.showing } : null,
