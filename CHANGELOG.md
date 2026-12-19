@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.0 — 2026-12-20
+
+### Submitting
+- **Submit says what is happening to your code:** "Sending hw1.cpp…", "Got it, waiting in line…", "Testing your code…", then how many tests passed, with the time it has taken. The button keeps its size and place, and is **Submit** again a moment later.
+
+### On a tutoring server
+These need a tutoring server that supports them; nothing changes on a regular cafe-grader-web server.
+- **Your tutor's pushes show at once.** Before, a push waited until you opened the panel, came back to the window, refreshed or submitted. The panel now keeps one connection to the tutoring server open while it is showing.
+- **Problems released during class appear in All problems** without a refresh.
+- **A push can bring a starting file.** A new file holds it; if you already have code for the problem, you are asked first and Undo brings yours back.
+- **A push can bring a second link, a page on another `https` site** (the button's tooltip names the site), **or only a short message.**
+- **How hard was it?** Five stars under **Submit** after your code is graded: one click tells your tutor, ✕ stops asking for that problem.
+
+### Fixed
+- Opening a problem no longer leaves a second statement tab beside the first: there is one, and it switches.
+- A saved password the server refuses is now forgotten and the login form shown also when the refusal comes from a check for pushes.
+
 ## 2.0.0 — 2026-12-16
 
 ### Panel
