@@ -419,6 +419,11 @@ export class GraderClient implements GraderProvider {
     return parseTutorPush(r.push, this.baseUrl);
   }
 
+  /** `GET /api/v1/tutor/live/events` (server-sent events, names only). */
+  tutorEvents(onEvent: (name: string) => void, signal: AbortSignal): Promise<'ended' | 'unsupported'> {
+    return this.authed(() => this.api.events('/api/v1/tutor/live/events', onEvent, signal));
+  }
+
   /** `POST /api/v1/tutor/live/<id>/seen` (idempotent on the server). */
   async tutorSeen(id: string): Promise<void> {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new GraderError(G.refused('bad id'));

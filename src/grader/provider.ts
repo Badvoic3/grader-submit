@@ -101,6 +101,11 @@ export interface GraderProvider {
   pollSubmission(id: number, opts?: PollOptions): Promise<SubmissionDetail>;
   /** The tutor's newest unseen push; `'unsupported'` when the server has no such API (404: the real cafe-grader). */
   tutorLive(): Promise<TutorPush | null | 'unsupported'>;
+  /**
+   * The tutoring server's live connection: calls `onEvent('open')` when it stands, then each event's name (`push`,
+   * `problems`; they carry no content). Resolves when the server ends it or doesn't have it; rejects on errors.
+   */
+  tutorEvents(onEvent: (name: string) => void, signal: AbortSignal): Promise<'ended' | 'unsupported'>;
   /** Mark a push seen (once; never retried by the caller). */
   tutorSeen(id: string): Promise<void>;
 }

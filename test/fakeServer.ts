@@ -40,6 +40,9 @@ export class FakeGrader {
   rejectWith: unknown = null;
   /** Tutor live push (only the tutoring server has it): 404 = a real cafe-grader-web; otherwise the `push` it answers. */
   live: unknown = 404;
+  /** The tutoring server's live connection: 404 = it has none; otherwise open streams are kept in `streams`. */
+  stream: 'open' | number = 404;
+  streams: { send(text: string): void; end(): void; closed: boolean }[] = [];
   /** Push ids marked seen. */
   liveSeen: string[] = [];
   /** Problems the grader no longer offers: every /api/v1/problems/{id}… request answers this status. */
@@ -84,15 +87,37 @@ export class FakeGrader {
     this.requests.push({ method, path: url.pathname, headers, body });
     const p = url.pathname;
 
-    if (p.startsWith('/api/v1/')) return this.api(method, p, headers, body as Record<string, unknown>);
+    if (p.startsWith('/api/v1/')) return this.api(method, p, headers, body as Record<string, unknown>, init.signal);
     return this.webRoute(method, p, headers, body as Record<string, string>);
   };
+
+  private openStream(signal?: AbortSignal | null): Response {
+    if (this.stream !== 'open') return this.stream === 204 ? new Response(null, { status: 204 }) : this.json(this.stream, { error: 'no stream' });
+    const enc = new TextEncoder();
+    let ctl!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({ start: (c) => void (ctl = c), cancel: () => void (s.closed = true) });
+    const s = {
+      closed: false,
+      send: (text: string) => ctl.enqueue(enc.encode(text)),
+      end: () => {
+        if (!s.closed) ctl.close();
+        s.closed = true;
+      },
+    };
+    signal?.addEventListener('abort', () => {
+      if (!s.closed) ctl.error(signal.reason);
+      s.closed = true;
+    });
+    this.streams.push(s);
+    s.send(': ok\n\n');
+    return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' } });
+  }
 
   private json(status: number, data: unknown): Response {
     return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
   }
 
-  private async api(method: string, p: string, headers: Record<string, string>, body: Record<string, unknown>): Promise<Response> {
+  private async api(method: string, p: string, headers: Record<string, string>, body: Record<string, unknown>, signal?: AbortSignal | null): Promise<Response> {
     if (method === 'POST' && p === '/api/v1/auth/login') {
       if (this.throttled) return this.json(429, { error: 'Too many failed login attempts; try again later' });
       if (body.password !== this.password) return this.json(401, { error: 'Invalid login or password' });
@@ -114,6 +139,7 @@ export class FakeGrader {
       return this.json(st, { error: st === 404 ? 'Problem not found' : 'You are not allowed to submit to this problem' });
     }
     if (p === '/api/v1/tutor/live' && method === 'GET') return this.live === 404 ? this.json(404, { error: 'not found' }) : this.json(200, { push: this.live });
+    if (p === '/api/v1/tutor/live/events' && method === 'GET') return this.openStream(signal);
     const seen = /^\/api\/v1\/tutor\/live\/([^/]+)\/seen$/.exec(p);
     if (seen && method === 'POST' && this.live !== 404) {
       this.liveSeen.push(decodeURIComponent(seen[1]));

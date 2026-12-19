@@ -65,6 +65,11 @@ export class RequestCache {
     return p;
   }
 
+  /** The request for this key that is on its way, if any. */
+  pending(key: string): Promise<unknown> | undefined {
+    return this.inflight.get(key);
+  }
+
   set<T>(key: string, value: T): void {
     this.entries.set(key, { value, at: this.now() });
   }

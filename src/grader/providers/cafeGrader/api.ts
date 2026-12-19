@@ -1,8 +1,9 @@
 import { G } from '../../../shared/strings';
-import { TIMING } from '../../../shared/constants';
+import { STREAM, TIMING } from '../../../shared/constants';
 import { AuthError, checkRedirect, GraderError, NetworkError, LanguageNotAllowedError, networkErrorFrom, ProblemUnavailableError, ServerBusyError, SessionExpiredError, SubmitRejectedError } from '../../errors';
 import type { FetchLike, Logger } from './http';
 import type { Redactor } from '../../redact';
+import { eventNames } from '../../eventStream';
 import { withTimeoutSignal } from '../../timeoutSignal';
 
 /**
@@ -158,6 +159,52 @@ export class ApiClient {
     }
   }
 
+  /**
+   * A server-sent event stream: `onEvent('open')` once it stands, then every event's name; the data is not read.
+   * No time limit in all, but no byte for `STREAM.idleMs` (also before the first) ends it as a timeout. Not retried here.
+   * `unsupported`: the server has no such route (404), or nothing to say to this login (204, or not an event stream).
+   */
+  async events(path: string, onEvent: (name: string) => void, signal: AbortSignal): Promise<'ended' | 'unsupported'> {
+    const limit = new AbortController();
+    const stop = () => limit.abort(signal.reason);
+    if (signal.aborted) stop();
+    signal.addEventListener('abort', stop, { once: true });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const alive = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => limit.abort(new DOMException('The request timed out.', 'TimeoutError')), STREAM.idleMs);
+      timer.unref?.();
+    };
+    try {
+      alive();
+      const res = await this.raw('GET', path, undefined, true, limit.signal, true, 'text/event-stream');
+      if (!res.ok || res.status === 204 || !/^text\/event-stream\b/i.test(res.headers.get('content-type') ?? '') || !res.body) {
+        await res.body?.cancel().catch(() => {});
+        if (res.status === 401) throw new SessionExpiredError(G.loginExpiredShort, true);
+        if (res.status === 429 || res.status >= 500) throw new ServerBusyError(G.httpError(res.status), res.status);
+        return 'unsupported';
+      }
+      const read = eventNames(onEvent);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      onEvent('open');
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return 'ended';
+        alive();
+        read(decoder.decode(value, { stream: true }));
+      }
+    } catch (err) {
+      if (err instanceof GraderError) throw err;
+      // `raw` hands an abort through as it is: ours is a silent connection, the caller's an ordinary end.
+      if (signal.aborted) return 'ended';
+      throw networkErrorFrom(limit.signal.aborted ? limit.signal.reason : err, new URL(this.baseUrl).host);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    }
+  }
+
   /** Back-off before the next try: the server's Retry-After (capped), else 2 s, 4 s, … */
   private retryDelay(res: Response, attempt: number): number {
     const retryAfter = Number(res.headers.get('retry-after'));
@@ -273,14 +320,15 @@ export class ApiClient {
     }
   }
 
-  private async raw(method: 'GET' | 'POST', path: string, body: unknown, auth: boolean, signal?: AbortSignal, passErrors = false): Promise<Response> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+  private async raw(method: 'GET' | 'POST', path: string, body: unknown, auth: boolean, signal?: AbortSignal, passErrors = false, stream?: string): Promise<Response> {
+    const headers: Record<string, string> = { Accept: stream ?? 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (auth) {
       if (!this.token) throw new SessionExpiredError(G.notLoggedIn, true);
       headers['Authorization'] = `Bearer ${this.token}`;
     }
-    const limited = withTimeoutSignal(TIMEOUT_MS, signal);
+    // A stream stays open: its caller watches the time instead.
+    const limited = stream && signal ? signal : withTimeoutSignal(TIMEOUT_MS, signal);
     let res: Response;
     // Redirects are followed here, not by fetch (`redirect: 'manual'`), and only within the
     // grader's origin: fetch would re-send a 307/308 login body (the password) to any host,

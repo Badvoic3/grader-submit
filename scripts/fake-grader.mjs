@@ -18,9 +18,12 @@
 //
 // Switches, for tests: GET /__log (request lines), GET /__subs (each submission's file and source end);
 // POST /__offline, /__online (every route becomes a reset socket, and back), /__expire (every API token expires now),
-// /__exam/on, /__exam/off (/main/list shows a running contest's countdown); /__push/problem, /__push/link (a tutor's
-// live push, as the tutoring server sends it; before the first one /api/v1/tutor/live answers 404 like cafe-grader-web),
-// GET /__seen (push ids marked seen).
+// /__exam/on, /__exam/off (/main/list shows a running contest's countdown);
+// The tutoring server's extras, 404 like cafe-grader-web until /__tutor/on (or the first push): /__push/problem,
+// /__push/skeleton and /__push/blank (a starting file), /__push/link, /__push/offsite, /__push/note, /__push/none (taken back),
+// /__push/new (releases problem 70 and pushes it); /__release (problem 71 only). Each wakes the open live connections;
+// /__stream/off (no live connection, as before v2.1.0: 404), /__stream/on, /__stream/drop (hang up on everyone).
+// GET /__streams (how many are open), /__seen (push ids marked seen), /__rated ("how hard" answers).
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -57,6 +60,9 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
   let exam = false;
   /** Tutor live push: off (404) until a /__push switch; then the newest push not yet seen. */
   let live = false; let push = null; const seen = [];
+  const streams = new Set(); let streaming = true; const released = []; const rated = {};
+  const wake = (name) => { for (const s of streams) s.write(`event: ${name}\ndata: {}\n\n`); };
+  setInterval(() => { for (const s of streams) s.write(': hb\n\n'); }, 25_000).unref();
   const tokens = new Set();
   const web = new Set();
   const T = '2026-11-10T10:00:00+07:00';
@@ -82,6 +88,7 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
       P(46, 'hw_hidden'),
       P(47, 'hw_raw', scored(1, 137.5, 9400)),
       ...fills,
+      ...released,
     ];
   };
   const zip = () => zipSync({
@@ -107,12 +114,31 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
     if (p === '/__expire') { tokens.clear(); return json(res, 200, {}); }
     if (p === '/__exam/on' || p === '/__exam/off') { exam = p.endsWith('on'); return json(res, 200, {}); }
     if (p === '/__seen') return json(res, 200, seen);
-    if (p === '/__push/problem' || p === '/__push/link') {
+    if (p === '/__rated') return json(res, 200, rated);
+    if (p === '/__streams') return json(res, 200, streams.size);
+    if (p === '/__tutor/on') { live = true; return json(res, 200, {}); }
+    if (p === '/__stream/on' || p === '/__stream/off') { streaming = p.endsWith('on'); return json(res, 200, {}); }
+    if (p === '/__stream/drop') { for (const s of streams) s.destroy(); return json(res, 200, {}); }
+    if (p === '/__release') { if (!released.some((x) => x.id === 71)) released.push(P(71, 'hw_released', { full_name: 'Released in class' })); wake('problems'); return json(res, 200, {}); }
+    const pushed = /^\/__push\/(problem|skeleton|blank|link|offsite|note|none|new)$/.exec(p)?.[1];
+    if (pushed) {
       live = true;
       const at = new Date().toISOString(), expires_at = new Date(Date.now() + 2 * 3600e3).toISOString(), id = `push${seen.length + 1}${Date.now() % 1e6}`;
-      push = p.endsWith('problem')
-        ? { id, kind: 'problem', problem_id: 47, title: 'hw_raw · Raw sum', message: 'Do this one now', at, expires_at }
-        : { id, kind: 'link', url: '/main/list', title: 'Your problem list', message: '', at, expires_at };
+      const base = { id, at, expires_at, dismissible: true }, site = `http://${req.headers.host}`;
+      const problem = (pid, title, extra) => ({ ...base, kind: 'problem', problem_id: pid, title, message: 'Do this one now', ...extra });
+      if (pushed === 'new' && !released.some((x) => x.id === 70)) released.push(P(70, 'hw_surprise', { full_name: 'Just released', permitted_languages: CPP }));
+      push = {
+        problem: () => problem(47, 'hw_raw · Raw sum'),
+        skeleton: () => problem(42, 'hw_twin · Twin', { starter: 'skeleton', link: { url: `${site}/lessons`, title: "Today's page" } }),
+        blank: () => problem(42, 'hw_twin · Twin', { starter: 'blank' }),
+        new: () => problem(70, 'hw_surprise · Just released'),
+        link: () => ({ ...base, kind: 'link', url: `${site}/main/list`, title: 'Your problem list', message: '' }),
+        offsite: () => ({ ...base, kind: 'link', url: 'https://example.com/video', title: 'A short video on loops', message: 'Watch this first' }),
+        note: () => ({ ...base, kind: 'link', url: `${site}/home`, title: 'Take five minutes, then we look at problem 3 together.', message: '', note: true }),
+        none: () => null,
+      }[pushed]();
+      if (pushed === 'new') wake('problems');
+      wake('push');
       return json(res, 200, push);
     }
     log.push(`${m} ${p}`);
@@ -143,7 +169,18 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
     if (!auth || !tokens.has(auth)) return json(res, 401, { error: 'Token has expired' });
     if (p === '/api/v1/tutor/live' && m === 'GET') return live ? json(res, 200, { push: push && !seen.includes(push.id) ? push : null }) : json(res, 404, { error: 'not found' });
     const sn = /^\/api\/v1\/tutor\/live\/([^/]+)\/seen$/.exec(p);
-    if (sn && m === 'POST' && live) { if (!seen.includes(sn[1])) seen.push(sn[1]); return json(res, 200, {}); }
+    if (sn && m === 'POST' && live) { if (!seen.includes(sn[1])) { seen.push(sn[1]); wake('push'); } return json(res, 200, {}); }
+    if (p === '/api/v1/tutor/live/events' && m === 'GET' && live && streaming) {
+      res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+      res.write(': ok\n\n'); streams.add(res); res.on('close', () => streams.delete(res));
+      return;
+    }
+    if (p === '/api/v1/tutor/rate' && m === 'POST' && live) {
+      const b = JSON.parse(raw || '{}'), pid = Object.keys(subs).find((k) => subs[k].some((s) => s.id === b.submission_id));
+      if (!pid || !Number.isInteger(b.value) || b.value < 1 || b.value > 5) return json(res, 422, { error: 'submission_id of yours and value 1–5' });
+      rated[pid] = b.value;
+      return json(res, 200, { ok: true });
+    }
     if (p === '/api/v1/problems') return json(res, 200, problems());
     if (p === '/api/v1/languages') return json(res, 200, [{ id: 1, name: 'c', pretty_name: 'C', ext: 'c' }, { id: 2, name: 'cpp', pretty_name: 'C++', ext: 'cpp' }, { id: 6, name: 'python', pretty_name: 'Python', ext: 'py' }]);
     let r = /^\/api\/v1\/problems\/(\d+)(?:\/(.*))?$/.exec(p);
@@ -165,6 +202,7 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
         if (id === 44) { const b = Buffer.from('#include <iostream>\nint main() { return 0; }\n'); res.writeHead(200, { 'content-type': 'text/x-c++src', 'content-length': b.length, 'content-disposition': 'attachment; filename="template.cpp"' }); return res.end(b); }
         return json(res, 404, { error: 'Attachment not found' });
       }
+      if (rest === 'starter' && live) return id === 42 ? json(res, 200, { filename: 'hw_twin.cpp', source: '#include <iostream>\nusing namespace std;\n\nint main() {\n  // read two numbers here\n}\n' }) : json(res, 404, { error: 'No skeleton for this problem' });
       if (rest === 'testcases') return id === 41 ? json(res, 200, [601, 602, 603, 604].map((t, i) => ({ id: t, num: i + 1, group: i < 2 ? 1 : 2, group_name: String(i < 2 ? 1 : 2), weight: 1, access: 'preview', input_bytes: 2, sol_bytes: 2 }))) : json(res, 403, { error: 'You are not allowed to view testcases for this problem' });
       if (rest === 'submissions' && m === 'GET') return json(res, 200, (subs[id] ?? []).map(({ source, file, ce, final, ...s }) => s));
       if (rest === 'submissions' && m === 'POST') {
@@ -193,7 +231,7 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
           }
         }
         const { final, ...shown } = s;
-        return json(res, 200, detail(Number(pid), shown));
+        return json(res, 200, { ...detail(Number(pid), shown), ...(live ? { rated: rated[pid] ?? null } : {}) });
       }
       return json(res, 404, { error: 'not found' });
     }

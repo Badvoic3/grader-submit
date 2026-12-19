@@ -102,6 +102,25 @@ export const TIMING = {
   focusDelayMs: 150,
 } as const;
 
+/** The tutoring server's live connection (`src/data/liveStream.ts`): it says "look again", nothing else. */
+export const STREAM = {
+  /** No byte for this long means the connection is dead (the server sends one every 25 s). */
+  idleMs: 60_000,
+  /** Waits between tries: 4 s, doubling to 60 s, with jitter. */
+  retryMs: 4_000,
+  retryMaxMs: 60_000,
+  /** A connection that lasted this long resets the waits. */
+  stableMs: 30_000,
+  /** Failed tries in a row (about five minutes) before it waits for another request to succeed. */
+  maxFailures: 8,
+  /** Problems released in a burst ask for the list once, this long after the first… */
+  problemsDebounceMs: 1_000,
+  /** …and not again sooner than this. */
+  problemsEveryMs: 5_000,
+  /** On a tutoring server, a problem list older than this is loaded again when the panel or the window comes back. */
+  problemsOldMs: 60_000,
+} as const;
+
 /** Break reminder (option B of docs/research/break-interval.md, kept by the user 2026-11-07). */
 export const BREAK = {
   defaultMinutes: 90,

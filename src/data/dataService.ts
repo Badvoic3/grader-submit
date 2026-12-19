@@ -4,7 +4,8 @@ import { NetworkError, RedirectRefusedError, ServerBusyError } from '../grader/e
 import { normalizeProblem } from '../grader/types';
 import type { Language, Problem, ProblemLimits, SubmissionBrief, SubmissionDetail, TutorPush } from '../grader/types';
 import { type Freshness, RequestCache } from './cache';
-import { TIMING } from '../shared/constants';
+import { LiveStream } from './liveStream';
+import { STREAM, TIMING } from '../shared/constants';
 
 /**
  * The one shared cache layer between the UI and the grader (no `vscode`
@@ -24,6 +25,10 @@ import { TIMING } from '../shared/constants';
  *   the same problem in flight → same promise
  * - tutor live push: only on events (panel shown, window focus with the panel shown, login, Refresh, once after a
  *   submit), fresh 60 s; a server without it (404) is not asked again this session; never while hidden
+ * - tutor live connection (`LiveStream`): only where the live push exists, one per window, closed while hidden; it
+ *   carries no content, each event asks for the push or the problem list again (the same requests as above)
+ * - on a tutoring server the problem list is also loaded again (API only) when an event says it changed, when a push
+ *   names a problem that isn't in it, and when the panel or window comes back and it is older than a minute
  */
 export const HISTORY_TTL_MS = TIMING.historyTtlMs;
 export const SWITCH_DEBOUNCE_MS = TIMING.switchDebounceMs;
@@ -81,13 +86,38 @@ export class DataService {
   private readonly setTimer: NonNullable<DataServiceOptions['setTimer']>;
   private readonly clearTimer: NonNullable<DataServiceOptions['clearTimer']>;
   private readonly log: (line: string) => void;
+  private readonly stream: LiveStream;
+  private readonly now: () => number;
 
   constructor(private readonly opts: DataServiceOptions) {
     this.log = opts.log ?? (() => {});
-    this.cache = new RequestCache(opts.now ?? (() => Date.now()), this.log);
+    this.now = opts.now ?? (() => Date.now());
+    this.cache = new RequestCache(this.now, this.log);
     this.setTimer = opts.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = opts.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
+    this.stream = new LiveStream({
+      connect: async (onEvent, signal) => {
+        const gen = this.cache.generation;
+        try {
+          return await this.opts.client().tutorEvents(onEvent, signal);
+        } catch (err) {
+          if (gen === this.cache.generation) this.loginProblem(err);
+          throw err;
+        }
+      },
+      onEvent: (name) => this.onLiveEvent(name),
+      now: this.now,
+      setTimer: this.setTimer,
+      clearTimer: this.clearTimer,
+      log: this.log,
+    });
     this.restorePersisted();
+  }
+
+  dispose(): void {
+    this.stream.stop();
+    if (this.timer !== null) this.clearTimer(this.timer);
+    if (this.problemsTimer !== null) this.clearTimer(this.problemsTimer);
   }
 
   /** Seed the cache with the saved list (marked stale: the first load of the session fetches). */
@@ -147,11 +177,19 @@ export class DataService {
     if (this.visible === v) return;
     this.visible = v;
     this.log(`panel ${v ? 'visible' : 'hidden'}`);
-    if (!v) return;
-    if (this.pendingProblems === 'apiOnly') void this.refreshAfterSubmit();
+    if (!v) {
+      this.stream.stop();
+      if (this.problemsTimer !== null) {
+        this.clearTimer(this.problemsTimer);
+        this.problemsTimer = null;
+        if (!this.pendingProblems) this.pendingProblems = 'apiOnly';
+      }
+      return;
+    }
+    if (this.pendingProblems === 'apiOnly') void this.reloadList();
     else if (this.pendingProblems) void this.loadProblems(true);
     if (this.focused !== null && !this.cache.isFresh(historyKey(this.focused), HISTORY)) void this.loadHistory(this.focused);
-    void this.checkLive();
+    void this.lookForTutor();
   }
 
   /**
@@ -242,38 +280,145 @@ export class DataService {
 
   /** A server without the live API (404) for this account: not asked again until the account changes. */
   private liveUnsupported = false;
+  /** This server answered the live API for this account: the live connection and the list reloads are for it only. */
+  private tutorServer = false;
+  /** Pushes opened or dismissed here: an answer that was already on its way must not bring one back. */
+  private readonly liveDone = new Set<string>();
+  /** The push ids whose unknown problem already caused a reload of the list. */
+  private readonly liveListed = new Set<string>();
 
   /**
    * Look for a tutor's push: only when an event asks (see the class comment), only while visible, at most once a
-   * minute unless `force` (after a submit). Failures are logged, never shown: the notice is a nice-to-have.
+   * minute unless `force` (after a submit, or the live connection said so). Failures are logged, not shown: the notice
+   * is a nice-to-have. False when it couldn't ask.
    */
-  async checkLive(force = false): Promise<void> {
-    if (!this.visible || this.liveUnsupported || !this.opts.canFetch()) return;
-    if (!force && this.cache.isFresh('tutorLive', LIVE)) return;
+  async checkLive(force = false): Promise<boolean> {
+    if (!this.visible || this.liveUnsupported || !this.opts.canFetch()) return false;
+    if (this.tutorServer) this.stream.start();
+    if (!force && this.cache.isFresh('tutorLive', LIVE)) return true;
     const gen = this.cache.generation;
     try {
       const r = await this.cache.get('tutorLive', LIVE, () => this.opts.client().tutorLive(), force);
-      if (gen !== this.cache.generation) return;
+      if (gen !== this.cache.generation) return false;
       if (r === 'unsupported') {
         this.liveUnsupported = true;
         this.log('tutorLive: not on this server (404), not asked again');
+      } else {
+        this.tutorServer = true;
+        if (this.visible) this.stream.start();
+        this.listPushedProblem();
       }
       this.onChange();
+      return true;
     } catch (err) {
+      if (gen === this.cache.generation) this.loginProblem(err);
       this.log(`tutorLive: ${(this.opts.describe?.(err) ?? String(err))}`);
+      return false;
     }
+  }
+
+  /** An expired login is the one failure of these quiet requests that is shown: a refused password must be forgotten, not sent again. */
+  private loginProblem(err: unknown): void {
+    if (classifyConnectionError(err)?.kind === 'session') this.onError(err, 'problems');
+  }
+
+  /** The panel was shown, or this window got the focus: look for a push, and for problems released meanwhile. */
+  async lookForTutor(): Promise<void> {
+    if (await this.checkLive()) this.reloadOldList();
+  }
+
+  /** The live connection said something. It carries no content: the normal requests follow. */
+  private onLiveEvent(name: string): void {
+    if (!this.visible) return;
+    if (name === 'push') void this.pushChanged();
+    else if (name === 'problems') this.problemsChanged();
+    else if (name === 'open') {
+      // Whatever happened while it was closed.
+      void this.pushChanged();
+      this.reloadOldList();
+    }
+  }
+
+  private pushChecking = false;
+  private pushAgain = false;
+
+  /** Ask for the push now. An answer already on its way may be older than the event, so it is not shared. */
+  private async pushChanged(): Promise<void> {
+    this.pushAgain = true;
+    if (this.pushChecking) return;
+    this.pushChecking = true;
+    try {
+      while (this.pushAgain) {
+        this.pushAgain = false;
+        await this.cache.pending('tutorLive')?.catch(() => {});
+        await this.checkLive(true);
+      }
+    } finally {
+      this.pushChecking = false;
+    }
+  }
+
+  private problemsTimer: unknown = null;
+  private problemsAskedAt = Number.NEGATIVE_INFINITY;
+
+  /** Problems were released or withdrawn: one reload for a burst of them. */
+  private problemsChanged(): void {
+    if (this.problemsTimer !== null) return;
+    const now = this.now();
+    const wait = Math.max(STREAM.problemsDebounceMs, this.problemsAskedAt + STREAM.problemsEveryMs - now);
+    this.problemsTimer = this.setTimer(() => {
+      this.problemsTimer = null;
+      this.problemsAskedAt = this.now();
+      void this.reloadList();
+    }, wait);
+  }
+
+  /** A push may name a problem released a moment ago: reload the list once for it, before the student presses Open. */
+  private listPushedProblem(): void {
+    const p = this.livePush();
+    const list = this.problemList();
+    if (!p || p.problemId === null || !list || this.liveListed.has(p.id)) return;
+    if (list.problems.some((x) => x.id === p.problemId)) return;
+    this.liveListed.add(p.id);
+    void this.reloadList();
+  }
+
+  /** Only on a tutoring server, at most once a minute (the user's decision, 2026-12-17). */
+  private reloadOldList(): void {
+    if (!this.visible || !this.tutorServer || !this.opts.canFetch()) return;
+    const at = this.cache.peek('problems')?.at;
+    // No list, or one marked out of date: its own load is on the way or waiting.
+    if (at === undefined || at === Number.NEGATIVE_INFINITY || this.now() - at < STREAM.problemsOldMs) return;
+    void this.reloadList();
+  }
+
+  /** The list from the API only; when its problems changed, the open file is matched again. */
+  private async reloadList(): Promise<void> {
+    if (!this.visible || !this.opts.canFetch()) return;
+    const ids = () => this.problemList()?.problems.map((p) => p.id).join() ?? '';
+    const before = ids();
+    const gen = this.cache.generation;
+    await this.cache.pending('problems')?.catch(() => {});
+    if (gen !== this.cache.generation) return;
+    await this.refreshAfterSubmit();
+    if (gen === this.cache.generation && ids() !== before) this.onProblemsLoaded();
   }
 
   /** The push to show, if any. */
   livePush(): TutorPush | null {
     const v = this.cache.peek<TutorPush | null | 'unsupported'>('tutorLive')?.value;
-    return v && v !== 'unsupported' ? v : null;
+    return v && v !== 'unsupported' && !this.liveDone.has(v.id) ? v : null;
   }
 
-  /** Open or ✕: hide it at once and tell the server once (never retried; the server keeps it unseen if this fails). */
+  /** A request succeeded elsewhere: a live connection that gave up while offline may try again. */
+  connectionOk(): void {
+    if (this.visible) this.stream.resume();
+  }
+
+  /** Open or ✕: hide it at once and tell the server once (never retried; if this fails it comes back in the next session). */
   async markLiveSeen(id: string): Promise<void> {
     if (this.livePush()?.id !== id) return;
-    this.cache.set('tutorLive', null);
+    this.liveDone.add(id);
     this.onChange();
     try {
       await this.opts.client().tutorSeen(id);
@@ -328,6 +473,12 @@ export class DataService {
     this.pendingProblems = false;
     this.focused = null;
     this.liveUnsupported = false;
+    this.tutorServer = false;
+    this.liveDone.clear();
+    this.liveListed.clear();
+    if (this.problemsTimer !== null) this.clearTimer(this.problemsTimer);
+    this.problemsTimer = null;
+    this.stream.reset();
     this.onChange();
   }
 

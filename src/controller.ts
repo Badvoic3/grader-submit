@@ -324,9 +324,9 @@ export class GraderController implements vscode.Disposable {
       this.testPanel,
       this.codeLens,
       vscode.languages.registerCodeLensProvider({ scheme: 'file' }, this.codeLens),
-      // Back to this window with the panel shown: one look for a tutor's push (fresh 60 s; nothing while hidden).
+      // Back to this window with the panel shown: one look for a tutor's push and released problems (at most once a minute; nothing while hidden).
       vscode.window.onDidChangeWindowState((e) => {
-        if (e.focused) void this.data.checkLive();
+        if (e.focused) void this.data.lookForTutor();
       }),
       vscode.window.onDidChangeActiveTextEditor((e) => {
         if (e && e.document.uri.scheme === 'file') void this.setActiveFile(e.document.uri);
@@ -552,6 +552,7 @@ export class GraderController implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.data.dispose();
     this.submitFlow.stop();
     // A test program runs in its own process group: stop it here, or a window closed or reloaded mid-run leaves it running.
     this.runner.stop();
@@ -859,6 +860,7 @@ export class GraderController implements vscode.Disposable {
 
   /** A request succeeded: hide the banner, and resume a result that could not be fetched. */
   private connectionOk(): void {
+    this.data.connectionOk();
     if (this.connection && this.connection.kind !== 'session') {
       this.connection = null;
       this.retryAction = null;
