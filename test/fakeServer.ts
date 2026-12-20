@@ -38,7 +38,7 @@ export class FakeGrader {
   attachment: { bytes: Uint8Array; type: string; disposition: string | null } | 404 = 404;
   /** Make the next fetch reject like Node's fetch does (cause.code / TimeoutError). */
   rejectWith: unknown = null;
-  /** Tutor live push (only the tutoring server has it): 404 = a real cafe-grader-web; otherwise the `push` it answers. */
+  /** Tutor live push (only the tutoring server has it): 404 = a real cafe-grader-web; otherwise the `push` it answers; a list: also `pushes`. */
   live: unknown = 404;
   /** The tutoring server's live connection: 404 = it has none; otherwise open streams are kept in `streams`. */
   stream: 'open' | number = 404;
@@ -138,7 +138,7 @@ export class FakeGrader {
       const st = this.unavailable.get(Number(gone[1]))!;
       return this.json(st, { error: st === 404 ? 'Problem not found' : 'You are not allowed to submit to this problem' });
     }
-    if (p === '/api/v1/tutor/live' && method === 'GET') return this.live === 404 ? this.json(404, { error: 'not found' }) : this.json(200, { push: this.live });
+    if (p === '/api/v1/tutor/live' && method === 'GET') return this.live === 404 ? this.json(404, { error: 'not found' }) : this.json(200, Array.isArray(this.live) ? { push: this.live[0] ?? null, pushes: this.live } : { push: this.live });
     if (p === '/api/v1/tutor/live/events' && method === 'GET') return this.openStream(signal);
     const seen = /^\/api\/v1\/tutor\/live\/([^/]+)\/seen$/.exec(p);
     if (seen && method === 'POST' && this.live !== 404) {

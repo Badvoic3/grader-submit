@@ -38,7 +38,7 @@ function sectionKeys(s: ViewState): Record<string, string> {
   return {
     banner: j([s.connection, s.problems.loaded, s.history.items.length > 0]),
     crash: j(s.crash),
-    live: j(s.livePush ?? null),
+    live: j(s.livePushes ?? []),
     prompt: j([s.prompt, promptNearSubmit(s)]),
     account: j([s.account, s.baseUrl, showLoginForm]),
     current: j([promptNearSubmit(s) ? s.prompt : null, s.notLinked, s.linkedNotice, s.linkedFiles, s.file, s.problem, s.languages, s.submit, s.result?.rate ? [s.result.submissionId, s.result.rate] : null, s.matching, s.testcases, s.gradingElsewhere, s.folder, s.folderMode, s.attachment, s.runTests, pickerOpen, pickerOpen ? s.problems : s.problems.loaded]),

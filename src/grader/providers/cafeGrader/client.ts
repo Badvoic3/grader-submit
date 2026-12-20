@@ -18,7 +18,7 @@ import type {
   TutorPush,
   Verdict,
 } from '../../types';
-import { parseTutorPush } from '../../types';
+import { parseTutorPushes } from '../../types';
 import { parseGraderComment } from './verdicts';
 import type { WebSession } from './web';
 import { isFinalStatus } from '../../provider';
@@ -413,10 +413,10 @@ export class GraderClient implements GraderProvider {
   // ------------------------------------------------------- tutor live push
 
   /** `GET /api/v1/tutor/live`: only the tutoring server has it; 404 (cafe-grader-web) → unsupported. */
-  async tutorLive(): Promise<TutorPush | null | 'unsupported'> {
-    const r = await this.authed(() => this.api.get<{ push?: unknown } | null>('/api/v1/tutor/live', undefined, { notFoundNull: true }));
+  async tutorLive(): Promise<TutorPush[] | 'unsupported'> {
+    const r = await this.authed(() => this.api.get<{ push?: unknown; pushes?: unknown } | null>('/api/v1/tutor/live', undefined, { notFoundNull: true }));
     if (r === null) return 'unsupported';
-    return parseTutorPush(r.push, this.baseUrl);
+    return parseTutorPushes(r, this.baseUrl);
   }
 
   /** `GET /api/v1/tutor/live/events` (server-sent events, names only). */

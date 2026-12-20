@@ -867,9 +867,26 @@ body.vscode-high-contrast .history-line > .icon-btn { opacity: 1; }
 .score-note { margin: 6px 0 0; }
 .login-title { margin: 2px 0 6px; font-size: 13px; font-weight: 600; }
 
-/* ---- Tutor live push (tutoring server only): one slim notice above the sections */
-.live { margin: 6px 8px; padding: 5px 6px 5px 8px; display: flex; flex-direction: column; gap: 2px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--vscode-button-background) 55%, transparent); background: color-mix(in srgb, var(--vscode-button-background) 12%, transparent); min-width: 0; }
+/* ---- Tutor live pushes (tutoring server only): a stack of toasts above the sections, in view while the panel scrolls */
+.live { position: sticky; top: 6px; z-index: 5; margin: 6px 8px; min-width: 0; }
 .live[hidden] { display: none; }
+html:has(.live:not([hidden])) { scroll-padding-top: 84px; } /* focus and questions aren't scrolled under it */
+.live-card, .live-edge { border: 1px solid color-mix(in srgb, var(--vscode-button-background) 55%, var(--panel-bg)); background: color-mix(in srgb, var(--vscode-button-background) 12%, var(--panel-bg)); border-radius: var(--radius); }
+.live-card { position: relative; padding: 5px 6px 5px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; box-shadow: 0 2px 6px var(--vscode-widget-shadow, transparent); }
+.live.open { background: var(--panel-bg); box-shadow: 0 0 0 6px var(--panel-bg); } /* nothing shows between the messages when scrolled */
+.live.stack { cursor: pointer; }
+.live.stack > .live-card { z-index: 2; }
+.live.stack:hover > .live-card { background: color-mix(in srgb, var(--vscode-button-background) 18%, var(--panel-bg)); }
+.live-edge { position: relative; height: 10px; margin: -5px 7px 0; z-index: 1; border-top: 0; border-radius: 0 0 var(--radius) var(--radius); opacity: 0.85; }
+.live-edge.e2 { margin: -5px 14px 0; z-index: 0; opacity: 0.6; }
+.live-more { align-self: flex-start; margin-left: 22px; font-size: 0.92em; }
+.live-more .codicon { font-size: 13px; margin-left: 2px; }
+.live-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 4px 8px; margin-bottom: 4px; font-size: 0.92em; background: var(--panel-bg); border: 1px solid var(--rim); border-radius: var(--radius); }
+.live-count { flex: 1 1 auto; color: var(--muted); }
+.live-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; background: var(--panel-bg); border-radius: var(--radius); }
+.live-list > .live-card { flex: none; box-shadow: none; }
+.live.opening .live-list > .live-card { animation: live-fan calc(var(--t-pop) * 1.6) var(--ease-out) backwards; animation-delay: calc(var(--t-pop) * 0.2 * var(--i, 0)); }
+@keyframes live-fan { from { opacity: 0; transform: translateY(calc(-100% + 6px)) scale(0.97); } }
 .live-row { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 .live-row > .codicon { flex: none; margin-top: 3px; color: var(--vscode-textLink-foreground); }
 .live-text { flex: 1; min-width: 0; display: flex; gap: 0 6px; flex-wrap: wrap; align-items: baseline; padding-top: 2px; }
@@ -879,12 +896,12 @@ body.vscode-high-contrast .history-line > .icon-btn { opacity: 1; }
 .live-msg { padding-left: 22px; color: var(--muted); font-size: 0.92em; overflow-wrap: anywhere; }
 .live-msg .link { text-align: left; }
 .live-msg .link .codicon { font-size: 13px; margin-left: 3px; }
-body.vscode-high-contrast .live { border-color: var(--vscode-contrastBorder, currentColor); background: transparent; }
+body.vscode-high-contrast .live-card, body.vscode-high-contrast .live-edge { border-color: var(--vscode-contrastBorder, currentColor); background: var(--panel-bg); }
 
 /* ---- "How hard was it?": stars that rise to the pointer (tutoring server only) */
-.rate { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
-.rate > .icon-btn { margin-left: auto; }
-.rate-word { min-width: 0; }
+.rate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 10px; }
+.rate > .icon-btn { position: absolute; right: 0; top: 0; }
+.rate-word { min-width: 0; padding: 0 26px; text-align: center; }
 .rate-stars { position: relative; display: flex; flex: none; }
 .rate-star { width: 23px; height: 28px; padding: 3px 1px; border: 0; background: none; color: color-mix(in srgb, var(--vscode-foreground) 30%, var(--panel-bg)); cursor: pointer; border-radius: 4px; }
 .rate-star svg { display: block; width: 21px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; transform: translateY(calc(var(--lift, 0) * -5px)); transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), color 120ms; pointer-events: none; }

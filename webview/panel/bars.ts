@@ -2,35 +2,90 @@
 import '../lang'; // first: the display language is set before any element is built
 import { W } from '../../src/shared/strings';
 import { appendChildren, el, icon } from '../dom';
-import type { ViewState } from '../../src/shared/messages';
+import type { LivePushView, ViewState } from '../../src/shared/messages';
 import { sCurrent } from './current';
 import { button, iconButton, send, troubleshootingLink } from './shared';
 
 export const banner = el('div', { class: 'banner', role: 'alert', hidden: true });
 export const promptBar = el('div', { class: 'prompt', role: 'status', hidden: true });
 export const crashBar = el('div', { class: 'crash', role: 'status', hidden: true });
-/** A tutor's live push (tutoring server only). Its title and message are the server's text: textContent only. */
+/** A tutor's unread pushes (tutoring server only): the newest in front, the others stacked behind it. */
 export const liveBar = el('div', { class: 'live', role: 'status', hidden: true });
+let livePushes: LivePushView[] = [];
+let liveOpened = false;
 
-export function renderLive(s: ViewState): void {
-  const p = s.livePush;
-  liveBar.hidden = !p;
-  liveBar.replaceChildren();
-  if (!p) return;
+/** Anywhere on the stack opens it, except its buttons and links. */
+liveBar.addEventListener('click', (e) => {
+  if (liveOpened || livePushes.length < 2 || (e.target as Element).closest('button, a')) return;
+  openLive(true);
+});
+function openLive(open: boolean): void {
+  liveOpened = open;
+  drawLive(open);
+}
+
+/** Titles and messages are the server's text: textContent only. */
+function liveCard(p: LivePushView, more: number): HTMLElement {
   const title = p.title || p.problemName || '';
   const pageTip = (host: string | null) => (host ? W.liveOpenOtherTip(host) : W.liveOpenLinkTip);
   const openTip = p.kind === 'problem' ? W.liveOpenProblemTip(p.problemName ?? title) : pageTip(p.host);
   const link = p.link;
-  appendChildren(liveBar, [
+  const close = iconButton('close', W.liveDismiss, () => send({ type: 'liveDismiss', ids: [p.id] }));
+  close.dataset.focus = `close:${p.id}`;
+  const open = p.kind === 'note' ? null : button(W.liveOpen, () => send({ type: 'liveOpen', id: p.id }), { kind: 'primary', title: openTip });
+  if (open) open.dataset.focus = `open:${p.id}`;
+  return el('div', { class: 'live-card' },
     el('div', { class: 'live-row' },
       icon('mortar-board'),
       el('span', { class: 'live-text' }, el('span', { class: 'live-from' }, W.liveFrom), title ? el('span', { class: 'live-title' }, title) : null),
-      p.kind === 'note' ? null : button(W.liveOpen, () => send({ type: 'liveOpen', id: p.id }), { kind: 'primary', title: openTip }),
-      iconButton('close', W.liveDismiss, () => send({ type: 'liveDismiss', id: p.id }))),
+      open,
+      close),
     p.message ? el('div', { class: 'live-msg' }, p.message) : null,
     link ? el('div', { class: 'live-msg' },
-      el('button', { class: 'link', type: 'button', title: pageTip(link.host), onclick: () => send({ type: 'liveLink', id: p.id }) }, link.title || W.liveLink, icon('link-external'))) : null,
-  ]);
+      el('button', { class: 'link', type: 'button', title: pageTip(link.host), 'data-focus': `link:${p.id}`, onclick: () => send({ type: 'liveLink', id: p.id }) }, link.title || W.liveLink, icon('link-external'))) : null,
+    more ? el('button', { class: 'link live-more', type: 'button', title: W.liveMoreTip(more + 1), 'aria-expanded': 'false', 'data-focus': 'stack', onclick: () => openLive(true) }, W.liveMore(more), icon('chevron-down')) : null,
+  );
+}
+
+function drawLive(opening = false): void {
+  const n = livePushes.length;
+  if (n < 2) liveOpened = false;
+  const focused = liveBar.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.focus : undefined;
+  const scroll = liveBar.querySelector('.live-list')?.scrollTop ?? 0;
+  liveBar.hidden = n === 0;
+  liveBar.classList.toggle('stack', n > 1 && !liveOpened);
+  liveBar.classList.toggle('open', liveOpened);
+  liveBar.classList.toggle('opening', opening);
+  liveBar.replaceChildren();
+  if (!n) return;
+  if (liveOpened) {
+    const list = el('div', { class: 'live-list' }, ...livePushes.map((p, i) => {
+      const card = liveCard(p, 0);
+      card.style.setProperty('--i', String(Math.min(i, 6)));
+      return card;
+    }));
+    const ids = livePushes.map((p) => p.id);
+    appendChildren(liveBar, [
+      el('div', { class: 'live-head' },
+        el('span', { class: 'live-count' }, W.liveCount(n)),
+        el('button', { class: 'link', type: 'button', 'aria-expanded': 'true', 'data-focus': 'stack', onclick: () => openLive(false) }, W.liveLess),
+        el('button', { class: 'link', type: 'button', 'data-focus': 'all', onclick: () => send({ type: 'liveDismiss', ids }) }, W.liveDismissAll)),
+      list,
+    ]);
+    list.scrollTop = scroll;
+  } else {
+    liveBar.append(liveCard(livePushes[0], n - 1));
+    for (let i = 1; i < Math.min(n, 3); i++) liveBar.append(el('div', { class: `live-edge e${i}`, 'aria-hidden': 'true' }));
+  }
+  if (focused === undefined) return;
+  // The same button again; the message it belonged to is gone: the next one's ✕.
+  const all = [...liveBar.querySelectorAll<HTMLElement>('[data-focus]')];
+  (all.find((x) => x.dataset.focus === focused) ?? all.find((x) => x.dataset.focus?.startsWith('close:')))?.focus();
+}
+
+export function renderLive(s: ViewState): void {
+  livePushes = s.livePushes ?? [];
+  drawLive();
 }
 
 /** A question about submitting goes right above the Submit button (when Current problem is shown). */

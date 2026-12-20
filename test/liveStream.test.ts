@@ -91,17 +91,17 @@ describe('eventNames', () => {
 describe('live connection: pushes and released problems', () => {
   it('a push shows when the server says so, without waiting for any other event', async () => {
     const { server, data, api } = await setup();
-    expect(data.livePush()).toBeNull();
+    expect(data.livePushes()).toEqual([]);
     server.live = push;
     server.streams[0].send('event: push\ndata: {}\n\n');
     await settle();
-    expect(data.livePush()).toMatchObject({ id: 'a1' });
+    expect(data.livePushes()).toMatchObject([{ id: 'a1' }]);
     expect(api(LIVE)).toBe(1);
     expect(api(LIST)).toBe(0); // it is in the list already
     server.live = null; // taken back
     server.streams[0].send('event: push\ndata: {}\n\n');
     await settle();
-    expect(data.livePush()).toBeNull();
+    expect(data.livePushes()).toEqual([]);
   });
 
   it('a push during the answer to the last one is asked for again, and a burst is not asked one by one', async () => {
@@ -109,7 +109,7 @@ describe('live connection: pushes and released problems', () => {
     for (let i = 0; i < 6; i++) server.streams[0].send('event: push\n\n');
     server.live = push;
     await settle();
-    expect(data.livePush()).toMatchObject({ id: 'a1' });
+    expect(data.livePushes()).toMatchObject([{ id: 'a1' }]);
     expect(api(LIVE)).toBeLessThanOrEqual(2);
   });
 
@@ -118,7 +118,30 @@ describe('live connection: pushes and released problems', () => {
     await data.markLiveSeen('a1');
     server.streams[0].send('event: push\n\n'); // the fake server still answers with it
     await settle();
-    expect(data.livePush()).toBeNull();
+    expect(data.livePushes()).toEqual([]);
+  });
+
+  it('Dismiss all: each one told once, then one request however many events the server sends; one that arrives meanwhile stays', async () => {
+    const many = ['d', 'c', 'b', 'a'].map((id) => ({ ...push, id }));
+    const { server, data, api } = await setup({ live: many });
+    expect(data.livePushes().map((p) => p.id)).toEqual(['d', 'c', 'b', 'a']);
+    const done = data.markLiveSeen('d', 'c', 'b', 'a', 'unknown');
+    expect(data.livePushes()).toEqual([]);
+    server.live = [{ ...push, id: 'e' }, ...many];
+    for (let i = 0; i < 4; i++) server.streams[0].send('event: push\n\n');
+    await done;
+    await settle();
+    expect(server.liveSeen).toEqual(['d', 'c', 'b', 'a']);
+    expect(api(LIVE)).toBe(1);
+    expect(data.livePushes().map((p) => p.id)).toEqual(['e']);
+  });
+
+  it('Dismiss all stops when the account changes: nothing goes to the next one', async () => {
+    const { server, data } = await setup({ live: ['b', 'a'].map((id) => ({ ...push, id })) });
+    const done = data.markLiveSeen('b', 'a');
+    data.clear();
+    await done;
+    expect(server.liveSeen).toEqual(['b']);
   });
 
   it('problems released in a burst reload the list once, and the open file is matched again only if it changed', async () => {
@@ -147,7 +170,7 @@ describe('live connection: pushes and released problems', () => {
       server.streams[0].send('event: push\n\n');
       await settle();
     }
-    expect(data.livePush()).toMatchObject({ problemId: 999 });
+    expect(data.livePushes()).toMatchObject([{ problemId: 999 }]);
     expect(api(LIST)).toBe(1);
   });
 
@@ -191,7 +214,7 @@ describe('live connection: when it exists', () => {
     await settle();
     expect(open()).toHaveLength(1);
     expect(api(EVENTS)).toBe(1);
-    expect(data.livePush()).toMatchObject({ id: 'a1' });
+    expect(data.livePushes()).toMatchObject([{ id: 'a1' }]);
     expect(api(LIST)).toBe(0); // younger than a minute
   });
 
@@ -241,7 +264,7 @@ describe('live connection: when it exists', () => {
     for (let i = 0; i < 10; i++) await c.advance(STREAM.retryMaxMs * 2);
     expect(server.count('POST', '/api/v1/auth/login')).toBe(1);
     expect(errors).toHaveLength(1);
-    expect(data.livePush()).toBeNull();
+    expect(data.livePushes()).toEqual([]);
   });
 });
 

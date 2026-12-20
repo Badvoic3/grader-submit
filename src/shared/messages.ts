@@ -181,6 +181,17 @@ export interface ServerView {
   message: string | null;
 }
 
+/** One tutor push. Server text, shown with textContent. `host`: where Open (or the second link) leads when that isn't the grader's own site. */
+export interface LivePushView {
+  id: string;
+  kind: 'problem' | 'link' | 'note';
+  title: string;
+  message: string;
+  problemName: string | null;
+  host: string | null;
+  link: { title: string; host: string | null } | null;
+}
+
 export interface ViewState {
   baseUrl: string;
   /** Panel layout settings (sections shown and their order, compact mode). */
@@ -248,11 +259,8 @@ export interface ViewState {
   attachment: { busy: number | null };
   /** A bug was caught: the exact text a GitHub issue would be prefilled with. Nothing is sent until the user asks. */
   crash: { id: number; report: string } | null;
-  /**
-   * A tutor's live push (tutoring server only): one slim notice at the top. Server text, shown with textContent.
-   * `host`: where Open (or the second link) leads when that isn't the grader's own site.
-   */
-  livePush?: { id: string; kind: 'problem' | 'link' | 'note'; title: string; message: string; problemName: string | null; host: string | null; link: { title: string; host: string | null } | null } | null;
+  /** A tutor's unread pushes (tutoring server only), newest first: a stack of notices at the top. */
+  livePushes?: LivePushView[];
   /** The file was explicitly unlinked: "Not linked to a problem" (auto-detection off). */
   notLinked: boolean;
   /** Inline question with plain buttons (instead of a modal dialog). */
@@ -377,7 +385,7 @@ export type FromWebview =
   | { type: 'openUserGuide' }
   | { type: 'liveOpen'; id: string }
   | { type: 'liveLink'; id: string }
-  | { type: 'liveDismiss'; id: string }
+  | { type: 'liveDismiss'; ids: string[] }
   | { type: 'openTroubleshooting' };
 
 /** One case's texts in the Test view. `truncated`: too long to show whole, so it can't be edited there. */

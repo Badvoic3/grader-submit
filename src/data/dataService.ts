@@ -348,10 +348,10 @@ export class DataService {
   /** Ask for the push now. An answer already on its way may be older than the event, so it is not shared. */
   private async pushChanged(): Promise<void> {
     this.pushAgain = true;
-    if (this.pushChecking) return;
+    if (this.pushChecking || this.markingSeen) return;
     this.pushChecking = true;
     try {
-      while (this.pushAgain) {
+      while (this.pushAgain && !this.markingSeen) {
         this.pushAgain = false;
         await this.cache.pending('tutorLive')?.catch(() => {});
         await this.checkLive(true);
@@ -378,11 +378,11 @@ export class DataService {
 
   /** A push may name a problem released a moment ago: reload the list once for it, before the student presses Open. */
   private listPushedProblem(): void {
-    const p = this.livePush();
     const list = this.problemList();
-    if (!p || p.problemId === null || !list || this.liveListed.has(p.id)) return;
-    if (list.problems.some((x) => x.id === p.problemId)) return;
-    this.liveListed.add(p.id);
+    if (!list) return;
+    const missing = this.livePushes().filter((p) => p.problemId !== null && !this.liveListed.has(p.id) && !list.problems.some((x) => x.id === p.problemId));
+    if (!missing.length) return;
+    for (const p of missing) this.liveListed.add(p.id);
     void this.reloadList();
   }
 
@@ -407,10 +407,10 @@ export class DataService {
     if (gen === this.cache.generation && ids() !== before) this.onProblemsLoaded();
   }
 
-  /** The push to show, if any. */
-  livePush(): TutorPush | null {
-    const v = this.cache.peek<TutorPush | null | 'unsupported'>('tutorLive')?.value;
-    return v && v !== 'unsupported' && !this.liveDone.has(v.id) ? v : null;
+  /** The unread pushes to show, newest first. */
+  livePushes(): TutorPush[] {
+    const v = this.cache.peek<TutorPush[] | 'unsupported'>('tutorLive')?.value;
+    return v && v !== 'unsupported' ? v.filter((p) => !this.liveDone.has(p.id)) : [];
   }
 
   /** A request succeeded elsewhere: a live connection that gave up while offline may try again. */
@@ -418,15 +418,31 @@ export class DataService {
     if (this.visible) this.stream.resume();
   }
 
-  /** Open or ✕: hide it at once and tell the server once (never retried; if this fails it comes back in the next session). */
-  async markLiveSeen(id: string): Promise<void> {
-    if (this.livePush()?.id !== id) return;
-    this.liveDone.add(id);
+  /** The server answers each "seen" with a `push` event: they wait until all are sent, then one request follows. */
+  private markingSeen = 0;
+
+  /**
+   * Open, ✕ or Dismiss all: hide them at once and tell the server once each, one after another (never retried; what
+   * fails comes back in the next session). Only the ids the student saw, so one that arrives meanwhile stays.
+   */
+  async markLiveSeen(...ids: string[]): Promise<void> {
+    const known = new Set(this.livePushes().map((p) => p.id));
+    const seen = [...new Set(ids)].filter((id) => known.has(id));
+    if (!seen.length) return;
+    for (const id of seen) this.liveDone.add(id);
     this.onChange();
+    const gen = this.cache.generation;
+    this.markingSeen++;
     try {
-      await this.opts.client().tutorSeen(id);
+      for (const id of seen) {
+        if (gen !== this.cache.generation) return; // another account or server by now
+        await this.opts.client().tutorSeen(id);
+      }
     } catch (err) {
       this.log(`tutorSeen: ${(this.opts.describe?.(err) ?? String(err))}`);
+    } finally {
+      this.markingSeen--;
+      if (this.pushAgain && !this.markingSeen) void this.pushChanged();
     }
   }
 

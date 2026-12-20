@@ -1,4 +1,4 @@
-import { SERVER_SCORE_CAP } from '../shared/constants';
+import { SERVER_SCORE_CAP, TIMING } from '../shared/constants';
 /** A language as the API reports it (`GET /api/v1/languages`). */
 export interface Language {
   id: number;
@@ -220,6 +220,19 @@ export function parseTutorPush(raw: unknown, baseUrl: string, now = Date.now()):
   }
   const starter = p.kind === 'problem' && (p.starter === 'blank' || p.starter === 'skeleton') ? p.starter : null;
   return { id: p.id, kind: p.kind, problemId, title: text(p.title, 120), message: text(p.message, 300), url, starter, link };
+}
+
+/**
+ * Every unread push in the answer, newest first: `pushes`, or only the newest (`push`) from a server without it.
+ * One that can't be used is left out; the others stay.
+ */
+export function parseTutorPushes(raw: { push?: unknown; pushes?: unknown }, baseUrl: string, now = Date.now()): TutorPush[] {
+  const byId = new Map<string, TutorPush>();
+  for (const x of Array.isArray(raw.pushes) ? raw.pushes : [raw.push]) {
+    const p = parseTutorPush(x, baseUrl, now);
+    if (p && !byId.has(p.id)) byId.set(p.id, p);
+  }
+  return [...byId.values()].slice(0, TIMING.tutorLiveMax);
 }
 
 export interface SubmissionBrief {

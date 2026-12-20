@@ -68,8 +68,9 @@ export function rateRow(submissionId: number, value: number | null): HTMLElement
     peek(to + 1);
   });
   peek(null);
+  // Answered: only the stars are left.
   return el('div', { class: 'rate' },
-    el('span', { class: 'small muted rate-word' }, value === null ? W.rateQ : W.rateSaid(wordFor(value))),
+    value === null ? el('span', { class: 'small muted rate-word' }, W.rateQ) : null,
     group,
     value === null ? iconButton('close', W.rateClose, () => send({ type: 'rate', submissionId, value: 0 })) : null,
   );

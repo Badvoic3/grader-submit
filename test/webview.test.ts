@@ -1480,8 +1480,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     post({ ...loggedIn, result: { ...loggedIn.result!, rate: { value: 4 } } });
     expect(lit()).toBe(4);
     expect(stars()[3].getAttribute('aria-checked')).toBe('true');
-    expect(doc.querySelector('.rate-word')!.textContent).toBe('You said: Hard');
-    expect(doc.querySelector('.rate .icon-btn')).toBeNull();
+    expect([...doc.querySelector('.rate')!.children].map((x) => x.className)).toEqual(['rate-stars']); // only the stars
   });
 
   it('Submit says how far it is in plain words, then how it ended, then Submit again', async () => {
@@ -1520,7 +1519,7 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
 
   it('a tutor\'s push: one notice above the sections, server text as text, Open and ✕ send its id', () => {
     const { doc, sent, post } = boot();
-    post({ ...loggedIn, livePush: { id: 'a1', kind: 'problem', title: '<b>03_Loop_12</b>', message: 'Do this one now', problemName: '03_Loop_12', host: null, link: null } });
+    post({ ...loggedIn, livePushes: [{ id: 'a1', kind: 'problem', title: '<b>03_Loop_12</b>', message: 'Do this one now', problemName: '03_Loop_12', host: null, link: null }] });
     const bar = doc.querySelector<HTMLElement>('#app > .live')!;
     expect(bar.hidden).toBe(false);
     expect(bar.nextElementSibling?.classList.contains('prompt') || bar.nextElementSibling?.tagName === 'DETAILS').toBe(true);
@@ -1532,24 +1531,63 @@ describe.runIf(existsSync(resolve(__dirname, '../esbuild.mjs')))('sidebar webvie
     const close = bar.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!;
     expect(close.dataset.tip).toBe('Dismiss');
     close.click();
-    expect(sent.at(-1)).toEqual({ type: 'liveDismiss', id: 'a1' });
+    expect(sent.at(-1)).toEqual({ type: 'liveDismiss', ids: ['a1'] });
     // A second link: its own button, the other site named in its tooltip; the notice stays.
-    post({ ...loggedIn, livePush: { id: 'a2', kind: 'problem', title: 'x', message: '', problemName: 'x', host: null, link: { title: '<i>Video</i>', host: 'example.com' } } });
+    post({ ...loggedIn, livePushes: [{ id: 'a2', kind: 'problem', title: 'x', message: '', problemName: 'x', host: null, link: { title: '<i>Video</i>', host: 'example.com' } }] });
     const link = bar.querySelector<HTMLButtonElement>('button.link')!;
     expect(link.textContent).toBe('<i>Video</i>');
     expect(link.dataset.tip).toBe('Open example.com in your browser');
     link.click();
     expect(sent.at(-1)).toEqual({ type: 'liveLink', id: 'a2' });
     // A page elsewhere: Open says where it leads. A note has nothing to open.
-    post({ ...loggedIn, livePush: { id: 'a3', kind: 'link', title: 'Video', message: '', problemName: null, host: 'example.com', link: null } });
+    post({ ...loggedIn, livePushes: [{ id: 'a3', kind: 'link', title: 'Video', message: '', problemName: null, host: 'example.com', link: null }] });
     expect([...bar.querySelectorAll('button')].find((b) => b.textContent === 'Open')!.dataset.tip).toBe('Open example.com in your browser');
-    post({ ...loggedIn, livePush: { id: 'a4', kind: 'note', title: 'Take five', message: '', problemName: null, host: null, link: null } });
+    post({ ...loggedIn, livePushes: [{ id: 'a4', kind: 'note', title: 'Take five', message: '', problemName: null, host: null, link: null }] });
     expect([...bar.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Dismiss']);
-    post({ ...loggedIn, livePush: null });
+    post({ ...loggedIn, livePushes: [] });
     expect(bar.hidden).toBe(true);
     // jsdom applies no CSS: the stylesheet must hide every top bar when [hidden] (their display: flex would win).
     const css = readFileSync(resolve(__dirname, '../webview/style.css'), 'utf8');
     for (const cls of ['banner', 'crash', 'prompt', 'live']) expect(css, cls).toMatch(new RegExp(`\\.${cls}\\[hidden\\]\\s*\\{\\s*display:\\s*none`));
+  });
+
+  it('several unread pushes: a stack that a click anywhere opens, except on its buttons; Dismiss all sends the ones shown', () => {
+    const { doc, sent, post } = boot();
+    const p = (id: string) => ({ id, kind: 'link' as const, title: `t-${id}`, message: 'm', problemName: null, host: null, link: { title: 'more', host: null } });
+    const bar = doc.querySelector<HTMLElement>('#app > .live')!;
+    const titles = () => [...bar.querySelectorAll('.live-title')].map((x) => x.textContent);
+    const byText = (t: string) => [...bar.querySelectorAll('button')].find((b) => b.textContent === t)!;
+    post({ ...loggedIn, livePushes: [p('a')] });
+    bar.querySelector<HTMLElement>('.live-title')!.click();
+    expect(bar.querySelector('.live-list, .live-more, .live-edge')).toBeNull(); // one message: no stack
+    post({ ...loggedIn, livePushes: [p('d'), p('c'), p('b'), p('a')] });
+    expect(titles()).toEqual(['t-d']);
+    expect(bar.querySelectorAll('.live-edge')).toHaveLength(2);
+    expect(byText('3 more').getAttribute('aria-expanded')).toBe('false');
+    byText('Open').click();
+    byText('more').click();
+    bar.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!.click();
+    expect(sent.slice(-3)).toEqual([{ type: 'liveOpen', id: 'd' }, { type: 'liveLink', id: 'd' }, { type: 'liveDismiss', ids: ['d'] }]);
+    expect(titles()).toEqual(['t-d']); // none of them opened it
+    bar.querySelector<HTMLElement>('.live-msg')!.click();
+    expect(titles()).toEqual(['t-d', 't-c', 't-b', 't-a']);
+    expect(bar.querySelector('.live-count')!.textContent).toBe('4 messages');
+    // It stays open when the messages change, and the keyboard goes on to the next ✕.
+    bar.querySelectorAll<HTMLButtonElement>('button[aria-label="Dismiss"]')[0].focus();
+    post({ ...loggedIn, livePushes: [p('c'), p('b'), p('a')] });
+    expect(titles()).toEqual(['t-c', 't-b', 't-a']);
+    expect((doc.activeElement as HTMLElement).dataset.focus).toBe('close:c');
+    byText('Show less').focus();
+    byText('Show less').click();
+    expect(titles()).toEqual(['t-c']);
+    expect(doc.activeElement).toBe(bar.querySelector('.live-more')); // the same switch
+    byText('2 more').click();
+    byText('Dismiss all').click();
+    expect(sent.at(-1)).toEqual({ type: 'liveDismiss', ids: ['c', 'b', 'a'] });
+    // Down to one, then several again: closed.
+    post({ ...loggedIn, livePushes: [p('e')] });
+    post({ ...loggedIn, livePushes: [p('f'), p('e')] });
+    expect(titles()).toEqual(['t-f']);
   });
 
   it('Result has no Resubmit button (Submit to Grader is the one way to submit)', () => {

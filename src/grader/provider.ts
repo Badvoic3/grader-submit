@@ -99,8 +99,8 @@ export interface GraderProvider {
   submit(problemId: number, languageId: number, source: string, filename: string): Promise<{ id: number; number: number | null }>;
   getSubmission(id: number, signal?: AbortSignal): Promise<SubmissionDetail>;
   pollSubmission(id: number, opts?: PollOptions): Promise<SubmissionDetail>;
-  /** The tutor's newest unseen push; `'unsupported'` when the server has no such API (404: the real cafe-grader). */
-  tutorLive(): Promise<TutorPush | null | 'unsupported'>;
+  /** The tutor's unread pushes, newest first; `'unsupported'` when the server has no such API (404: the real cafe-grader). */
+  tutorLive(): Promise<TutorPush[] | 'unsupported'>;
   /**
    * The tutoring server's live connection: calls `onEvent('open')` when it stands, then each event's name (`push`,
    * `problems`; they carry no content). Resolves when the server ends it or doesn't have it; rejects on errors.

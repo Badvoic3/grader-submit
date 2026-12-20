@@ -561,7 +561,7 @@ export const EN_W = {
   dismissNoticeTip: 'Hide this notice until the files for this problem change',
   showTheFiles: "Show the files",
   hide: "Hide",
-  /** Tutor live push notice at the top of the panel. */
+  /** Tutor live push notices at the top of the panel. */
   liveFrom: 'Your tutor',
   liveOpen: 'Open',
   liveOpenProblemTip: (name: string) => `Open ${name}: its file (or a new one) and the problem`,
@@ -571,7 +571,6 @@ export const EN_W = {
   /** "How hard was it?" under a result (only on the tutoring server). */
   rateQ: 'How hard was it?',
   rateWords: { 1: 'Very easy', 2: 'Easy', 3: 'Okay', 4: 'Hard', 5: 'Very hard' },
-  rateSaid: (word: string) => `You said: ${word}`,
   rateStar: (n: number, word: string) => `${n} of 5: ${word}`,
   rateClose: "Don't ask for this problem",
   /** The Submit button while a submit runs. */
@@ -588,6 +587,12 @@ export const EN_W = {
   callLost: 'The grader went quiet',
   seconds: (s: string) => `${s} s`,
   liveDismiss: 'Dismiss',
+  /** Several unread pushes: a stack that opens. */
+  liveMore: (n: number) => `${n} more`,
+  liveMoreTip: (n: number) => `Show all ${n} messages from your tutor`,
+  liveCount: (n: number) => `${n} messages`,
+  liveLess: 'Show less',
+  liveDismissAll: 'Dismiss all',
   show: "Show",
   thisFile: (how: string | number) => `this file · ${how}`,
   open: "Open",

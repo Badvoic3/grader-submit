@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { otherHost, parseTutorPush } from '../src/grader/types';
+import { otherHost, parseTutorPush, parseTutorPushes } from '../src/grader/types';
 
 const BASE = 'https://tutor.example';
 const now = Date.parse('2026-12-15T12:00:00Z');
@@ -46,5 +46,19 @@ describe('parseTutorPush', () => {
     for (const raw of [null, 'x', { ...base, id: '../../x' }, { ...base, id: '' }, { ...base, kind: 'other' }, { ...base, problem_id: 'x' }, { ...base, problem_id: -1 }, { ...base, expires_at: '2026-12-15T11:59:59Z' }]) {
       expect(parseTutorPush(raw, BASE, now), JSON.stringify(raw)).toBeNull();
     }
+  });
+});
+
+describe('parseTutorPushes', () => {
+  const ids = (raw: { push?: unknown; pushes?: unknown }) => parseTutorPushes(raw, BASE, now).map((p) => p.id);
+  it('the whole list in its order; a bad one, an expired one and a repeat are left out', () => {
+    expect(ids({ push: base, pushes: [{ ...base, id: 'c' }, { ...base, id: 'b', kind: 'x' }, 7, { ...base, id: 'z', expires_at: '2026-12-15T11:00:00Z' }, base, { ...base, id: 'c' }] })).toEqual(['c', 'a1']);
+    expect(ids({ push: null, pushes: [] })).toEqual([]);
+    expect(ids({ pushes: Array.from({ length: 50 }, (_, i) => ({ ...base, id: `p${i}` })) })).toHaveLength(20);
+  });
+  it('a server without the list: its newest push', () => {
+    expect(ids({ push: base })).toEqual(['a1']);
+    expect(ids({ push: null })).toEqual([]);
+    expect(ids({})).toEqual([]);
   });
 });

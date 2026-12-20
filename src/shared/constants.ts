@@ -84,6 +84,8 @@ export const TIMING = {
   historyTtlMs: 5 * 60_000,
   /** Tutor live push: asked only on events, and not again within this time. */
   tutorLiveFreshMs: 60_000,
+  /** At most this many unread tutor messages are kept and shown. */
+  tutorLiveMax: 20,
   /** Editor switches are debounced this long before any request. */
   switchDebounceMs: 400,
   /** The web landing page (CSRF) is reused for this long. */

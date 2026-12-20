@@ -55,7 +55,7 @@ import { KEYS } from './shared/stateKeys';
 import { SecretLedger, type SecretKind, secretKey } from './shared/secrets';
 import { cleanTagFilter, cleanTopicFilter, otherTags } from './shared/tags';
 import { resolveLang, setLanguage } from './shared/i18n';
-import type { CelebrateView, FocusTarget, HistoryEntry, ProblemFilter, ProblemView, ResultView, SubmissionDetailView, TrophiesView, ViewState } from './shared/messages';
+import type { CelebrateView, FocusTarget, HistoryEntry, ProblemFilter, ProblemView, ResultView, SubmissionDetailView, TrophiesView, LivePushView, ViewState } from './shared/messages';
 import { Attachments } from './flows/attachments';
 import { CacheCare } from './flows/cache';
 import { ExplorerBadges } from './flows/explorerBadges';
@@ -768,8 +768,8 @@ export class GraderController implements vscode.Disposable {
 
   /** The tutor push's Open: seen once, then the problem's file (or a new one) and statement, or the page. */
   async liveOpen(id: string): Promise<void> {
-    const p = this.data.livePush();
-    if (!p || p.id !== id) return;
+    const p = this.data.livePushes().find((x) => x.id === id);
+    if (!p) return;
     void this.data.markLiveSeen(id);
     if (p.kind !== 'problem') return this.openTutorPage(p.url);
     const pid = p.problemId!;
@@ -785,8 +785,8 @@ export class GraderController implements vscode.Disposable {
 
   /** The push's second link. The notice stays: the problem or page itself is still to be opened. */
   async liveLink(id: string): Promise<void> {
-    const p = this.data.livePush();
-    if (p?.id === id && p.link) await this.openTutorPage(p.link.url);
+    const p = this.data.livePushes().find((x) => x.id === id);
+    if (p?.link) await this.openTutorPage(p.link.url);
   }
 
   /** Checked when it arrived; again here, as the address is the one thing that leaves the extension. VS Code asks before opening a site the user doesn't trust yet. */
@@ -795,20 +795,18 @@ export class GraderController implements vscode.Disposable {
     if (url) await vscode.env.openExternal(vscode.Uri.parse(url, true));
   }
 
-  private livePushView(): ViewState['livePush'] {
-    const p = this.data.livePush();
-    if (!p) return null;
+  private livePushViews(): LivePushView[] {
     const host = (url: string) => otherHost(url, this.cfg.baseUrl);
-    return {
+    return this.data.livePushes().map((p) => ({
       id: p.id, kind: p.kind, title: p.title, message: p.message,
       problemName: p.problemId !== null ? (this.problemById(p.problemId)?.name ?? null) : null,
       host: p.url ? host(p.url) : null,
       link: p.link ? { title: p.link.title, host: host(p.link.url) } : null,
-    };
+    }));
   }
 
-  liveDismiss(id: string): void {
-    void this.data.markLiveSeen(id);
+  liveDismiss(ids: string[]): void {
+    void this.data.markLiveSeen(...ids);
   }
 
   /** Asked once per grader address and workspace before a push may create a file. */
@@ -976,7 +974,7 @@ export class GraderController implements vscode.Disposable {
       notLinked: !problem && !!file && (this.notLinked || (!!this.data.problemList()?.problems.length && !this.matchInfo.ambiguous)),
       prompt: this.prompts.current,
       crash: this.crash.view,
-      livePush: loggedIn ? this.livePushView() : null,
+      livePushes: loggedIn ? this.livePushViews() : [],
       ...this.links.noticeView(problem, file),
       folder: this.folder.view(),
       runTests: file ? { ...this.runner.panelView(), preparing: this.testMyCodeFlow.preparing, testsOpen: this.testPanel.showing } : null,

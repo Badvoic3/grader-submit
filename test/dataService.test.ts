@@ -280,7 +280,7 @@ describe('tutor live push (request discipline)', () => {
     await data.afterSubmit(201);
     await settle();
     expect(api(LIVE)).toBe(1);
-    expect(data.livePush()).toBeNull();
+    expect(data.livePushes()).toEqual([]);
     expect(server.count('POST', /tutor/)).toBe(0);
   });
 
@@ -292,7 +292,7 @@ describe('tutor live push (request discipline)', () => {
     data.setVisible(true);
     await settle();
     expect(api(LIVE)).toBe(1);
-    expect(data.livePush()).toMatchObject({ id: 'a1', kind: 'problem', problemId: 201, title: 'p_ai · AI Assisted' });
+    expect(data.livePushes()).toMatchObject([{ id: 'a1', kind: 'problem', problemId: 201, title: 'p_ai · AI Assisted' }]);
     await data.checkLive();
     tick(30_000);
     await data.checkLive();
@@ -311,7 +311,7 @@ describe('tutor live push (request discipline)', () => {
     data.setVisible(true);
     await settle();
     await data.markLiveSeen('a1');
-    expect(data.livePush()).toBeNull();
+    expect(data.livePushes()).toEqual([]);
     expect(server.liveSeen).toEqual(['a1']);
     await data.markLiveSeen('a1');
     expect(server.liveSeen).toEqual(['a1']);
@@ -321,9 +321,9 @@ describe('tutor live push (request discipline)', () => {
     await data.checkLive();
     server.live = push;
     await data.checkLive(true);
-    expect(data.livePush()).toBeNull();
+    expect(data.livePushes()).toEqual([]);
     data.clear();
     await data.checkLive();
-    expect(data.livePush()).toMatchObject({ id: 'a1' });
+    expect(data.livePushes()).toMatchObject([{ id: 'a1' }]);
   });
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 — 2026-12-20
+
+### On a tutoring server
+- **Unread messages from your tutor stack up** instead of only the newest showing. Click anywhere on the stack to see them all; **Dismiss all** clears them. The stack stays in view while you scroll the panel. (Older messages show once the tutoring server supports it.)
+- **How hard was it?** is centred, and only the stars stay after you answer.
+
 ## 2.1.0 — 2026-12-20
 
 ### Submitting

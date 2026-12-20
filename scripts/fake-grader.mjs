@@ -20,7 +20,7 @@
 // POST /__offline, /__online (every route becomes a reset socket, and back), /__expire (every API token expires now),
 // /__exam/on, /__exam/off (/main/list shows a running contest's countdown);
 // The tutoring server's extras, 404 like cafe-grader-web until /__tutor/on (or the first push): /__push/problem,
-// /__push/skeleton and /__push/blank (a starting file), /__push/link, /__push/offsite, /__push/note, /__push/none (taken back),
+// /__push/skeleton and /__push/blank (a starting file), /__push/link, /__push/offsite, /__push/note, /__push/none (all taken back),
 // /__push/new (releases problem 70 and pushes it); /__release (problem 71 only). Each wakes the open live connections;
 // /__stream/off (no live connection, as before v2.1.0: 404), /__stream/on, /__stream/drop (hang up on everyone).
 // GET /__streams (how many are open), /__seen (push ids marked seen), /__rated ("how hard" answers).
@@ -58,8 +58,8 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
   const log = [];
   let offline = false;
   let exam = false;
-  /** Tutor live push: off (404) until a /__push switch; then the newest push not yet seen. */
-  let live = false; let push = null; const seen = [];
+  /** Tutor live push: off (404) until a /__push switch; then every push not yet seen, newest first. */
+  let live = false; let pushes = []; let pushCount = 0; const seen = [];
   const streams = new Set(); let streaming = true; const released = []; const rated = {};
   const wake = (name) => { for (const s of streams) s.write(`event: ${name}\ndata: {}\n\n`); };
   setInterval(() => { for (const s of streams) s.write(': hb\n\n'); }, 25_000).unref();
@@ -123,11 +123,11 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
     const pushed = /^\/__push\/(problem|skeleton|blank|link|offsite|note|none|new)$/.exec(p)?.[1];
     if (pushed) {
       live = true;
-      const at = new Date().toISOString(), expires_at = new Date(Date.now() + 2 * 3600e3).toISOString(), id = `push${seen.length + 1}${Date.now() % 1e6}`;
+      const at = new Date().toISOString(), expires_at = new Date(Date.now() + 2 * 3600e3).toISOString(), id = `push${++pushCount}`;
       const base = { id, at, expires_at, dismissible: true }, site = `http://${req.headers.host}`;
       const problem = (pid, title, extra) => ({ ...base, kind: 'problem', problem_id: pid, title, message: 'Do this one now', ...extra });
       if (pushed === 'new' && !released.some((x) => x.id === 70)) released.push(P(70, 'hw_surprise', { full_name: 'Just released', permitted_languages: CPP }));
-      push = {
+      const push = {
         problem: () => problem(47, 'hw_raw · Raw sum'),
         skeleton: () => problem(42, 'hw_twin · Twin', { starter: 'skeleton', link: { url: `${site}/lessons`, title: "Today's page" } }),
         blank: () => problem(42, 'hw_twin · Twin', { starter: 'blank' }),
@@ -137,6 +137,7 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
         note: () => ({ ...base, kind: 'link', url: `${site}/home`, title: 'Take five minutes, then we look at problem 3 together.', message: '', note: true }),
         none: () => null,
       }[pushed]();
+      pushes = push ? [push, ...pushes] : [];
       if (pushed === 'new') wake('problems');
       wake('push');
       return json(res, 200, push);
@@ -167,7 +168,7 @@ export function startFakeGrader({ port = 9590, host = '127.0.0.1', pdf = stateme
     }
     const auth = req.headers.authorization?.split(' ').pop();
     if (!auth || !tokens.has(auth)) return json(res, 401, { error: 'Token has expired' });
-    if (p === '/api/v1/tutor/live' && m === 'GET') return live ? json(res, 200, { push: push && !seen.includes(push.id) ? push : null }) : json(res, 404, { error: 'not found' });
+    if (p === '/api/v1/tutor/live' && m === 'GET') { const unread = pushes.filter((x) => !seen.includes(x.id)).slice(0, 20); return live ? json(res, 200, { push: unread[0] ?? null, pushes: unread }) : json(res, 404, { error: 'not found' }); }
     const sn = /^\/api\/v1\/tutor\/live\/([^/]+)\/seen$/.exec(p);
     if (sn && m === 'POST' && live) { if (!seen.includes(sn[1])) { seen.push(sn[1]); wake('push'); } return json(res, 200, {}); }
     if (p === '/api/v1/tutor/live/events' && m === 'GET' && live && streaming) {
